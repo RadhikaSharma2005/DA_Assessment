@@ -1,0 +1,12 @@
+# Web framework
+fastapi==0.121.2
+uvicorn[standard]==0.41.0
+
+# Database
+SQLAlchemy==2.0.45
+asyncpg==0.30.0
+greenlet==3.2.4
+
+# Config / validation
+pydantic==2.13.1
+pydantic-settings==2.13.0

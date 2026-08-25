@@ -1,0 +1,280 @@
+/* =============================================================
+   TALLY - DESIGN TOKENS
+   Single source of truth.
+
+   RULE: no component stylesheet may contain a raw hex value, a
+   raw colour, or a raw font-size. Everything references a
+   var(--...) declared in this file.
+
+   Theme resolution: a blocking script in layout.tsx stamps
+   data-theme="light" | "dark" onto <html> before first paint,
+   reading localStorage and falling back to the OS preference.
+   That keeps the dark palette defined exactly once here.
+   ============================================================= */
+
+:root {
+  /* -----------------------------------------------------------
+     1. PRIMITIVES
+     Raw values. Never referenced directly by a component.
+     ----------------------------------------------------------- */
+
+  /* Neutrals */
+  --c-neutral-0: #ffffff;
+  --c-neutral-50: #f8f9fb;
+  --c-neutral-100: #f1f3f7;
+  --c-neutral-200: #e4e7ee;
+  --c-neutral-300: #cfd4e0;
+  --c-neutral-400: #9aa2b5;
+  --c-neutral-500: #6b7488;
+  --c-neutral-600: #4d5567;
+  --c-neutral-700: #363d4d;
+  --c-neutral-800: #232936;
+  --c-neutral-900: #161a24;
+  --c-neutral-950: #0d1017;
+
+  /* Brand - indigo */
+  --c-brand-50: #eef1ff;
+  --c-brand-100: #e0e5ff;
+  --c-brand-200: #c6ceff;
+  --c-brand-300: #a3adfd;
+  --c-brand-400: #8183f8;
+  --c-brand-500: #6b63f1;
+  --c-brand-600: #5b45e0;
+  --c-brand-700: #4e37c4;
+  --c-brand-800: #40309e;
+  --c-brand-900: #372e7d;
+
+  /* Coin - amber. Reserved for reward and coin surfaces only. */
+  --c-coin-50: #fffaeb;
+  --c-coin-100: #fef0c7;
+  --c-coin-200: #fedf89;
+  --c-coin-300: #fec84b;
+  --c-coin-400: #fdb022;
+  --c-coin-500: #f79009;
+  --c-coin-600: #dc6803;
+  --c-coin-700: #b54708;
+
+  /* Status */
+  --c-success-100: #d3f8df;
+  --c-success-500: #16a34a;
+  --c-success-700: #15803d;
+  --c-danger-100: #fee4e2;
+  --c-danger-500: #e5484d;
+  --c-danger-700: #b42318;
+  --c-warning-100: #fef0c7;
+  --c-warning-500: #f79009;
+  --c-warning-700: #b54708;
+
+  /* -----------------------------------------------------------
+     2. SEMANTIC COLOUR
+     What components actually consume.
+     ----------------------------------------------------------- */
+
+  /* Surfaces, back to front */
+  --bg-canvas: var(--c-neutral-50);
+  --bg-surface: var(--c-neutral-0);
+  --bg-surface-sunken: var(--c-neutral-100);
+  --bg-surface-hover: var(--c-neutral-100);
+  --bg-surface-active: var(--c-neutral-200);
+  --bg-overlay: rgb(13 16 23 / 0.55);
+
+  /* Text */
+  --text-primary: var(--c-neutral-900);
+  --text-secondary: var(--c-neutral-600);
+  --text-tertiary: var(--c-neutral-500);
+  --text-disabled: var(--c-neutral-400);
+  --text-inverse: var(--c-neutral-0);
+  --text-brand: var(--c-brand-600);
+
+  /* Borders */
+  --border-subtle: var(--c-neutral-200);
+  --border-default: var(--c-neutral-300);
+  --border-strong: var(--c-neutral-400);
+  --border-brand: var(--c-brand-500);
+
+  /* Interactive - brand */
+  --action-bg: var(--c-brand-600);
+  --action-bg-hover: var(--c-brand-700);
+  --action-bg-active: var(--c-brand-800);
+  --action-fg: var(--c-neutral-0);
+  --action-subtle-bg: var(--c-brand-50);
+  --action-subtle-bg-hover: var(--c-brand-100);
+  --action-subtle-fg: var(--c-brand-700);
+
+  /* Interactive - danger */
+  --danger-bg: var(--c-danger-500);
+  --danger-bg-hover: var(--c-danger-700);
+  --danger-fg: var(--c-neutral-0);
+
+  /* Transaction payment status pairs */
+  --status-success-bg: var(--c-success-100);
+  --status-success-fg: var(--c-success-700);
+  --status-pending-bg: var(--c-warning-100);
+  --status-pending-fg: var(--c-warning-700);
+  --status-failed-bg: var(--c-danger-100);
+  --status-failed-fg: var(--c-danger-700);
+  --status-neutral-bg: var(--c-neutral-100);
+  --status-neutral-fg: var(--c-neutral-600);
+
+  /* Coin */
+  --coin-bg: var(--c-coin-100);
+  --coin-fg: var(--c-coin-700);
+  --coin-accent: var(--c-coin-400);
+
+  /* Focus ring - one definition, used by every interactive element */
+  --focus-ring-color: var(--c-brand-500);
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+
+  /* -----------------------------------------------------------
+     3. SPACING - 4px base
+     ----------------------------------------------------------- */
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+
+  /* -----------------------------------------------------------
+     4. TYPOGRAPHY - 1.2 modular scale
+     ----------------------------------------------------------- */
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Amounts and IDs use tabular figures so columns align vertically. */
+  --font-numeric: var(--font-mono);
+
+  --text-2xs: 0.6875rem; /* 11px - table meta */
+  --text-xs: 0.75rem; /* 12px - labels, badges */
+  --text-sm: 0.8125rem; /* 13px - table body */
+  --text-md: 0.875rem; /* 14px - base UI */
+  --text-lg: 1rem; /* 16px - body */
+  --text-xl: 1.25rem; /* 20px - card titles */
+  --text-2xl: 1.5rem; /* 24px - section headings */
+  --text-3xl: 2rem; /* 32px - page title */
+  --text-4xl: 2.5rem; /* 40px - hero metric */
+
+  --leading-tight: 1.2;
+  --leading-snug: 1.35;
+  --leading-normal: 1.55;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  --tracking-tight: -0.015em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.04em;
+
+  /* -----------------------------------------------------------
+     5. RADII, ELEVATION, MOTION, LAYERS
+     ----------------------------------------------------------- */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 999px;
+
+  --shadow-xs: 0 1px 2px rgb(13 16 23 / 0.05);
+  --shadow-sm: 0 1px 3px rgb(13 16 23 / 0.08), 0 1px 2px rgb(13 16 23 / 0.04);
+  --shadow-md: 0 4px 12px rgb(13 16 23 / 0.08), 0 2px 4px rgb(13 16 23 / 0.04);
+  --shadow-lg: 0 12px 32px rgb(13 16 23 / 0.12), 0 4px 8px rgb(13 16 23 / 0.06);
+
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --duration-slow: 280ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-dropdown: 100;
+  --z-overlay: 200;
+  --z-modal: 210;
+  --z-toast: 300;
+
+  /* -----------------------------------------------------------
+     6. LAYOUT
+     ----------------------------------------------------------- */
+  --layout-max: 1440px;
+  --layout-gutter: var(--space-4);
+  --header-height: 60px;
+  --tap-target-min: 44px; /* WCAG 2.5.5 */
+
+  color-scheme: light;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --layout-gutter: var(--space-6);
+  }
+}
+
+/* =============================================================
+   DARK THEME
+   Only semantic tokens are redefined. Primitives never change.
+   ============================================================= */
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-canvas: var(--c-neutral-950);
+  --bg-surface: var(--c-neutral-900);
+  --bg-surface-sunken: var(--c-neutral-950);
+  --bg-surface-hover: var(--c-neutral-800);
+  --bg-surface-active: var(--c-neutral-700);
+  --bg-overlay: rgb(0 0 0 / 0.65);
+
+  --text-primary: var(--c-neutral-50);
+  --text-secondary: var(--c-neutral-400);
+  --text-tertiary: var(--c-neutral-500);
+  --text-disabled: var(--c-neutral-600);
+  --text-inverse: var(--c-neutral-950);
+  --text-brand: var(--c-brand-300);
+
+  --border-subtle: var(--c-neutral-800);
+  --border-default: var(--c-neutral-700);
+  --border-strong: var(--c-neutral-600);
+  --border-brand: var(--c-brand-400);
+
+  --action-bg: var(--c-brand-500);
+  --action-bg-hover: var(--c-brand-400);
+  --action-bg-active: var(--c-brand-300);
+  --action-fg: var(--c-neutral-950);
+  --action-subtle-bg: rgb(107 99 241 / 0.16);
+  --action-subtle-bg-hover: rgb(107 99 241 / 0.26);
+  --action-subtle-fg: var(--c-brand-200);
+
+  --danger-bg: var(--c-danger-500);
+  --danger-bg-hover: #f0666a;
+  --danger-fg: var(--c-neutral-0);
+
+  --status-success-bg: rgb(22 163 74 / 0.18);
+  --status-success-fg: #5fd68a;
+  --status-pending-bg: rgb(247 144 9 / 0.18);
+  --status-pending-fg: var(--c-coin-300);
+  --status-failed-bg: rgb(229 72 77 / 0.18);
+  --status-failed-fg: #ff8d90;
+  --status-neutral-bg: var(--c-neutral-800);
+  --status-neutral-fg: var(--c-neutral-400);
+
+  --coin-bg: rgb(253 176 34 / 0.16);
+  --coin-fg: var(--c-coin-300);
+  --coin-accent: var(--c-coin-400);
+
+  --focus-ring-color: var(--c-brand-400);
+
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-sm: 0 1px 3px rgb(0 0 0 / 0.5), 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-md: 0 4px 12px rgb(0 0 0 / 0.5), 0 2px 4px rgb(0 0 0 / 0.3);
+  --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.6), 0 4px 8px rgb(0 0 0 / 0.4);
+}

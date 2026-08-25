@@ -1,0 +1,17 @@
+# Normalise line endings so the repository stores LF regardless of the
+# platform a contributor is on. Without this, files authored on Windows
+# land in history with CRLF and show up as whole-file diffs elsewhere.
+* text=auto eol=lf
+
+# Binary assets must never be line-ending converted.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.pdf binary
+
+# Generated. Collapsed in diffs and excluded from language statistics.
+frontend/package-lock.json linguist-generated=true -diff
