@@ -1,8 +1,9 @@
 .art {
   position: relative;
-  /* Fixed height so every card's art band ends on the same line, whatever
-     the card's width or its description length. */
-  height: 9rem;
+  /* Fills its grid row rather than setting its own height — the card
+     decides the split, and a fixed height here would fight it. */
+  height: 100%;
+  min-height: 0;
   overflow: hidden;
   /* No border: the artwork is saturated enough to define its own edge, and
      a rule across it would read as a seam. */

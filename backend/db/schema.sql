@@ -149,6 +149,17 @@ CREATE TABLE rewards (
 
     value_rupees  NUMERIC(10, 2) NOT NULL CHECK (value_rupees >= 0),
 
+    -- The conditions attached to the reward, shown at the point of
+    -- confirming. Stored per reward rather than assembled in the UI: the
+    -- terms are part of what is being offered, and a client should not be
+    -- inventing them.
+    terms         TEXT        NOT NULL DEFAULT '',
+
+    -- How long the reward remains usable after redemption. NULL means it
+    -- does not expire, which is different from expiring in zero days —
+    -- hence nullable rather than a sentinel like 0 or -1.
+    validity_days INTEGER     CHECK (validity_days IS NULL OR validity_days > 0),
+
     -- Withdrawn rewards stay in the table so historical redemptions keep
     -- a valid foreign key. The API returns 409 for these, not 404 — they
     -- exist, they are simply not redeemable.

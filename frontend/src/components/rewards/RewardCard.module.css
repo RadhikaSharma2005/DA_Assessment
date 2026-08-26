@@ -1,6 +1,14 @@
 .card {
-  display: flex;
-  flex-direction: column;
+  /* Two equal rows: the photograph gets exactly as much height as the
+     content beneath it.
+     A grid rather than a flex column, because `1fr 1fr` states the
+     relationship directly. With flex, the photo would need a fixed
+     height guessed to match whatever the content happened to measure,
+     and would drift the moment a description ran to another line.
+     Cards stretch to the tallest in their row, so every photo in a row
+     is the same height too. */
+  display: grid;
+  grid-template-rows: 1fr 1fr;
   min-width: 0;
   /* No padding on the card itself — the art band bleeds to its edges and
      the body below supplies its own. */
@@ -36,10 +44,12 @@
    differing description length. */
 .body {
   display: flex;
-  flex: 1;
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
+  /* min-height: 0 lets the row shrink to its share instead of being
+     forced open by its content. */
+  min-height: 0;
   padding: var(--space-5);
 }
 

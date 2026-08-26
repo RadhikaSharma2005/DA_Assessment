@@ -1,9 +1,10 @@
 "use client";
 
-import { Button, Modal } from "@/components/ui";
+import { Badge, Button, Modal } from "@/components/ui";
+import { artKindFor, RewardArt } from "./RewardArt";
 import { describeError, isApiError } from "@/lib/api/errors";
 import type { RedeemResult, Reward } from "@/lib/api/rewards";
-import { formatCount } from "@/lib/format";
+import { formatCount, formatRupeesExact } from "@/lib/format";
 import styles from "./RedeemDialog.module.css";
 
 export type RedeemPhase = "confirm" | "submitting" | "success" | "error";
@@ -66,15 +67,63 @@ export function RedeemDialog({
   );
 
   function ConfirmBody() {
+    const r = reward!;
+    // How much a coin is worth on this particular reward. Comparable
+    // across the catalogue, which the cost alone is not — 400 coins for
+    // ₹100 and 6,800 for ₹1,000 are not the same deal.
+    const rupeesPerHundredCoins = (Number(r.valueRupees) / r.costCoins) * 100;
+
     return (
       <div className={styles.body}>
-        <p className={styles.lead}>
-          Redeem <strong>{reward!.name}</strong> for{" "}
-          <strong>{formatCount(reward!.costCoins)} coins</strong>?
-        </p>
+        {/* The same photograph as the card, so there is no doubt which
+            reward is being confirmed. */}
+        <div className={styles.hero}>
+          <RewardArt kind={artKindFor(r)} />
+        </div>
 
-        {/* Showing the arithmetic removes any doubt about what the balance
-            will be afterwards. */}
+        <div className={styles.summary}>
+          <p className={styles.rewardName}>{r.name}</p>
+          <p className={styles.rewardDescription}>{r.description}</p>
+        </div>
+
+        <dl className={styles.facts}>
+          <div className={styles.fact}>
+            <dt>Worth</dt>
+            <dd>{formatRupeesExact(r.valueRupees)}</dd>
+          </div>
+          <div className={styles.fact}>
+            <dt>Rate</dt>
+            <dd>
+              ≈ ₹{rupeesPerHundredCoins.toFixed(0)} per 100 coins
+            </dd>
+          </div>
+          <div className={styles.fact}>
+            <dt>Valid for</dt>
+            <dd>
+              {r.validityDays
+                ? `${r.validityDays} days from redemption`
+                : "No expiry"}
+            </dd>
+          </div>
+          <div className={styles.fact}>
+            <dt>Type</dt>
+            <dd>
+              <Badge tone="brand" size="sm">
+                {r.kind}
+              </Badge>
+            </dd>
+          </div>
+        </dl>
+
+        {r.terms ? (
+          <div className={styles.terms}>
+            <p className={styles.termsLabel}>Terms</p>
+            <p className={styles.termsBody}>{r.terms}</p>
+          </div>
+        ) : null}
+
+        {/* Showing the arithmetic removes any doubt about what the
+            balance will be afterwards. */}
         <dl className={styles.ledger}>
           <div className={styles.ledgerRow}>
             <dt>Current balance</dt>

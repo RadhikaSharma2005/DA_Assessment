@@ -107,6 +107,9 @@ class Reward(Base):
     value_rupees: Mapped[decimal.Decimal] = mapped_column(
         Numeric(10, 2), nullable=False
     )
+    terms: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    # Nullable: absent means "does not expire", which a 0 could not express.
+    validity_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
     is_available: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True
     )

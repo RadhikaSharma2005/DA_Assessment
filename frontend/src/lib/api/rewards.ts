@@ -18,6 +18,10 @@ export interface Reward {
   costCoins: number;
   /** A string: NUMERIC in Postgres, never summed in the browser. */
   valueRupees: string;
+  /** Conditions attached to the reward, shown before confirming. */
+  terms: string;
+  /** Days it stays usable. Null means it does not expire. */
+  validityDays: number | null;
   isAvailable: boolean;
 }
 

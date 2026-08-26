@@ -25,6 +25,13 @@ class RewardOut(ApiModel):
     kind: RewardKind
     cost_coins: int
     value_rupees: decimal.Decimal
+    terms: str = Field(
+        default="", description="Conditions shown before confirming."
+    )
+    validity_days: int | None = Field(
+        default=None,
+        description="Days the reward stays usable. Null means it does not expire.",
+    )
     is_available: bool
 
 

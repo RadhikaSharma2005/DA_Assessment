@@ -58,6 +58,10 @@ REWARDS: list[dict[str, Any]] = [
         "kind": "voucher",
         "cost_coins": 400,
         "value_rupees": Decimal("100.00"),
+        "terms": (
+            "Redeemable in store at any Blue Tokai or Third Wave outlet in India. One voucher per bill. Cannot be combined with other offers or exchanged for cash."
+        ),
+        "validity_days": 90,
         "is_available": True,
         "sort_order": 1,
     },
@@ -68,6 +72,10 @@ REWARDS: list[dict[str, Any]] = [
         "kind": "voucher",
         "cost_coins": 950,
         "value_rupees": Decimal("250.00"),
+        "terms": (
+            "Applies to orders above ₹400 on Swiggy or Zomato. Delivery charges and taxes are not covered. One voucher per order."
+        ),
+        "validity_days": 60,
         "is_available": True,
         "sort_order": 2,
     },
@@ -78,6 +86,10 @@ REWARDS: list[dict[str, Any]] = [
         "kind": "subscription",
         "cost_coins": 1_800,
         "value_rupees": Decimal("499.00"),
+        "terms": (
+            "Choose Netflix or Spotify when you claim. New and existing subscriptions both qualify; the credit applies to your next billing cycle."
+        ),
+        "validity_days": 30,
         "is_available": True,
         "sort_order": 3,
     },
@@ -88,6 +100,10 @@ REWARDS: list[dict[str, Any]] = [
         "kind": "cashback",
         "cost_coins": 3_500,
         "value_rupees": Decimal("500.00"),
+        "terms": (
+            "Credited against your next statement within two billing cycles. Applies to the card the coins were earned on and cannot be paid out to a bank account."
+        ),
+        "validity_days": None,
         "is_available": True,
         "sort_order": 4,
     },
@@ -98,6 +114,10 @@ REWARDS: list[dict[str, Any]] = [
         "kind": "voucher",
         "cost_coins": 6_800,
         "value_rupees": Decimal("1000.00"),
+        "terms": (
+            "Valid on Amazon, Flipkart and Myntra. Excludes gift cards, gold and mobile recharges. The full value must be used in a single order."
+        ),
+        "validity_days": 180,
         "is_available": True,
         "sort_order": 5,
     },
@@ -110,6 +130,10 @@ REWARDS: list[dict[str, Any]] = [
         "value_rupees": Decimal("2000.00"),
         # Deliberately withdrawn, so the 409 REWARD_UNAVAILABLE path has a
         # real reward to point at.
+        "terms": (
+            "Valid on flights and hotels booked through partner sites. Blackout dates apply around public holidays. Non-transferable."
+        ),
+        "validity_days": 365,
         "is_available": False,
         "sort_order": 6,
     },
