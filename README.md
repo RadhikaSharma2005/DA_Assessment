@@ -186,6 +186,9 @@ A short guide for anyone new to Next.js is in
 [docs/FRONTEND_GUIDE.md](docs/FRONTEND_GUIDE.md) — routing, server vs.
 client components, the token system, and the CSS techniques used.
 
+[docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) is the walkthrough script for
+the demo video.
+
 **No component stylesheet contains a raw colour.** Verify it:
 
 ```bash
