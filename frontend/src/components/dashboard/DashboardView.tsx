@@ -31,7 +31,12 @@ import {
   type SortField,
   type TransactionQuery,
 } from "@/lib/api/transactions";
-import { formatCount, formatMonthLabel, formatRupees } from "@/lib/format";
+import {
+  formatCount,
+  formatDate,
+  formatMonthLabel,
+  formatRupees,
+} from "@/lib/format";
 import type { Transaction } from "@/types/transaction";
 import styles from "./DashboardView.module.css";
 
@@ -226,9 +231,17 @@ export function DashboardView() {
       <header className={styles.pageHeader}>
         <div>
           <p className={styles.eyebrow}>Overview</p>
-          <h1 className={styles.title}>Dashboard</h1>
+          <h1 className={styles.title}>Your spending</h1>
           <p className={styles.subtitle}>
-            Your spending and rewards at a glance.
+            {summary.data?.earliest && summary.data?.latest ? (
+              <>
+                {formatCount(summary.data.transactionCount)} payments between{" "}
+                {formatDate(summary.data.earliest)} and{" "}
+                {formatDate(summary.data.latest)}.
+              </>
+            ) : (
+              "Your spending and rewards at a glance."
+            )}
           </p>
         </div>
       </header>

@@ -5,7 +5,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { Avatar } from "@/components/ui";
 import { useCoinBalance } from "@/components/rewards/CoinBalanceProvider";
+import { Logo } from "./Logo";
 
 import styles from "./AppHeader.module.css";
 
@@ -23,8 +25,8 @@ export function AppHeader() {
   return (
     <header className={styles.header}>
       <div className={styles.inner}>
-        <Link href="/" className={styles.brand}>
-          <span className={styles.mark} aria-hidden="true" />
+        <Link href="/" className={styles.brand} aria-label="Tally, home">
+          <Logo />
           <span className={styles.brandName}>Tally</span>
         </Link>
 
@@ -52,6 +54,7 @@ export function AppHeader() {
         <div className={styles.right}>
           <CoinBalance balance={balance} isPending={isPending} />
           <ThemeToggle />
+          <AccountChip />
         </div>
       </div>
     </header>
@@ -157,5 +160,22 @@ function ThemeToggle() {
         </svg>
       )}
     </button>
+  );
+}
+
+/**
+ * The signed-in user.
+ *
+ * Authentication is out of scope, so this is the demo account the seed
+ * script creates. It is presence rather than a control: an app without any
+ * sense of who is using it reads as a demo, and the reward balance beside
+ * it only means anything if it belongs to somebody.
+ */
+function AccountChip() {
+  return (
+    <div className={styles.account}>
+      <Avatar name="Demo User" size="sm" />
+      <span className={styles.accountName}>Demo</span>
+    </div>
   );
 }

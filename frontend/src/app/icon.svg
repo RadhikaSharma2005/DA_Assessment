@@ -1,0 +1,38 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 32 32"
+  width="32"
+  height="32"
+  role="img"
+  aria-label="Tally"
+>
+  <!--
+    A tally mark: four strokes and the fifth struck through them. The
+    counting gesture the product is named after, and legible at 16px in a
+    browser tab, which a lettermark of two characters would not be.
+
+    Colours are literal rather than tokens: this file is served as a
+    standalone favicon and never sees the app's stylesheet.
+  -->
+  <defs>
+    <linearGradient id="tally-mark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8183f8" />
+      <stop offset="1" stop-color="#4e37c4" />
+    </linearGradient>
+  </defs>
+
+  <rect width="32" height="32" rx="8" fill="url(#tally-mark)" />
+
+  <g
+    stroke="#ffffff"
+    stroke-width="2.4"
+    stroke-linecap="round"
+    fill="none"
+  >
+    <path d="M10 9.5v13" />
+    <path d="M15 9.5v13" />
+    <path d="M20 9.5v13" />
+    <!-- The fifth stroke, struck diagonally across the other four. -->
+    <path d="M7.5 22.5 22.5 9.5" />
+  </g>
+</svg>

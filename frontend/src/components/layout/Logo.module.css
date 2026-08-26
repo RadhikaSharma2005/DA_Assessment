@@ -1,0 +1,24 @@
+.mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: var(--radius-md);
+  /* The gradient carries the brand; `currentColor` inside the SVG then
+     picks up this rule's colour for the strokes. */
+  background: linear-gradient(135deg, var(--c-brand-400), var(--c-brand-700));
+  color: var(--c-neutral-0);
+  /* Lifts the mark off the header so it reads as a badge rather than a
+     flat sticker. */
+  box-shadow: 0 1px 2px rgb(64 48 158 / 0.3);
+}
+
+.sm {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: var(--radius-sm);
+}
+
+.md {
+  width: 1.75rem;
+  height: 1.75rem;
+}

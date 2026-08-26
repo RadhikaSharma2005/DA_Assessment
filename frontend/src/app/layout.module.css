@@ -20,7 +20,18 @@
   transform: translateY(0);
 }
 
+/* A column, so the footer is pushed to the bottom of the viewport on a
+   page too short to fill it — otherwise it floats mid-screen with empty
+   space beneath, which reads as a broken layout rather than a short page. */
+.body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
 .main {
+  flex: 1;
+  width: 100%;
   max-width: var(--layout-max);
   margin: 0 auto;
   padding: var(--space-8) var(--layout-gutter) var(--space-16);

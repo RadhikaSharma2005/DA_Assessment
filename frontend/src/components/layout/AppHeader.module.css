@@ -28,17 +28,6 @@
   flex: none;
 }
 
-.mark {
-  width: 1.25rem;
-  height: 1.25rem;
-  border-radius: var(--radius-sm);
-  background: linear-gradient(
-    135deg,
-    var(--c-brand-500),
-    var(--c-brand-700)
-  );
-}
-
 .brandName {
   font-size: var(--text-lg);
   font-weight: var(--weight-bold);
@@ -117,6 +106,24 @@
   font-weight: var(--weight-semibold);
 }
 
+/* Separated from the controls by a hairline, the way a real app divides
+   its own chrome from the account it belongs to. */
+.account {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-left: var(--space-3);
+  margin-left: var(--space-1);
+  border-left: 1px solid var(--border-subtle);
+}
+
+.accountName {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
 .themeToggle {
   display: grid;
   place-items: center;
@@ -139,10 +146,20 @@
     gap: var(--space-3);
   }
 
-  /* The wordmark goes; the gradient square still identifies the app and
-     buys back room for the nav and the balance. */
+  /* The wordmark goes; the mark still identifies the app and buys back
+     room for the nav and the balance. */
   .brandName {
     display: none;
+  }
+
+  /* The avatar alone is enough once space is tight. */
+  .accountName {
+    display: none;
+  }
+
+  .account {
+    padding-left: var(--space-2);
+    margin-left: 0;
   }
 
   .navLink {

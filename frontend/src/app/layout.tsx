@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 
+import { AppFooter } from "@/components/layout/AppFooter";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { CoinBalanceProvider } from "@/components/rewards/CoinBalanceProvider";
 import { Providers } from "./providers";
@@ -70,7 +71,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body>
+      <body className={styles.body}>
         <Providers>
           {/* The balance lives above both the header and the pages, so a
               redemption on /rewards updates the figure in the header
@@ -87,6 +88,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <main id="main" className={styles.main}>
               {children}
             </main>
+
+            <AppFooter />
           </CoinBalanceProvider>
         </Providers>
       </body>
