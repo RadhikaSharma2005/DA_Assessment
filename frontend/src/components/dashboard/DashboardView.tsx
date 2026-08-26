@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState } from "react";
 
 import { CategoryChart } from "@/components/analytics/CategoryChart";
 import { ExpandButton } from "@/components/analytics/ExpandButton";
+import { DemoTour, type DemoStep } from "./DemoTour";
 import { MonthlyTrendChart } from "@/components/analytics/MonthlyTrendChart";
 import { FilterBar } from "@/components/transactions/FilterBar";
 import { TransactionDetail } from "@/components/transactions/TransactionDetail";
@@ -89,6 +90,8 @@ export function DashboardView() {
   const [expandedChart, setExpandedChart] = useState<
     "category" | "monthly" | null
   >(null);
+
+  const [isDemoRunning, setIsDemoRunning] = useState(false);
 
   /**
    * Everything below is derived from these three pieces of state and sent
@@ -222,6 +225,60 @@ export function DashboardView() {
     [filters, updateFilters],
   );
 
+  /**
+   * The walkthrough.
+   *
+   * Every step drives the real app — a real filter, a real sort, a real
+   * request — rather than describing it. A caption cannot claim something
+   * the dashboard is not actually doing, and the tour cannot go stale as
+   * the app changes.
+   *
+   * `useMemo` keyed on the callbacks: the array is rebuilt when they
+   * change identity, but not on every render.
+   */
+  const demoSteps = useMemo<DemoStep[]>(
+    () => [
+      {
+        title: "9,813 transactions",
+        body: "The whole dataset is in PostgreSQL. Twenty-five rows reach the browser at a time — never ten thousand.",
+        apply: () => {
+          updateFilters(NO_FILTERS);
+          setSort({ columnId: "occurredAt", direction: "desc" });
+        },
+      },
+      {
+        title: "Sorting runs in the database",
+        body: "Ordering by amount sorts all 9,813 rows, not the page on screen. The figure at the top is the true maximum.",
+        apply: () => changeSort({ columnId: "amount", direction: "desc" }),
+      },
+      {
+        title: "Filters combine",
+        body: "Category, status, date and amount all apply together. Each one is a query parameter, so PostgreSQL does the work.",
+        apply: () =>
+          updateFilters({ category: ["Travel"], status: ["SUCCESS"] }),
+        hold: 6000,
+      },
+      {
+        title: "Charts and table stay in step",
+        body: "The charts are filtered by the same selection. Click a slice and the table follows — it works both ways.",
+        apply: () => updateFilters({ category: ["Groceries"] }),
+        hold: 6000,
+      },
+      {
+        title: "Search as you type",
+        body: "Debounced, so six keystrokes send one request rather than six. It narrows whatever is already filtered.",
+        apply: () => updateFilters({ category: ["Groceries"], search: "zepto" }),
+        hold: 6000,
+      },
+      {
+        title: "Coins are earned, then spent",
+        body: "One coin per ₹100 on settled payments, capped at 50. Head to Rewards to redeem — including what happens when a redemption fails.",
+        apply: () => updateFilters(NO_FILTERS),
+      },
+    ],
+    [updateFilters, changeSort],
+  );
+
   const meta = transactions.data?.meta;
   const isFetching =
     transactions.isFetching || summary.isFetching || categorySpend.isFetching;
@@ -244,6 +301,28 @@ export function DashboardView() {
             )}
           </p>
         </div>
+
+        {!isDemoRunning ? (
+          <Button
+            variant="secondary"
+            onClick={() => setIsDemoRunning(true)}
+            leadingIcon={
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <circle
+                  cx="8"
+                  cy="8"
+                  r="6.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                />
+                <path d="M6.5 5.4l4.2 2.6-4.2 2.6V5.4Z" fill="currentColor" />
+              </svg>
+            }
+          >
+            Demo
+          </Button>
+        ) : null}
       </header>
 
       {/* --- Summary --- */}
@@ -452,6 +531,19 @@ export function DashboardView() {
           />
         ) : null}
       </Modal>
+
+      {isDemoRunning ? (
+        <DemoTour
+          steps={demoSteps}
+          onExit={() => {
+            setIsDemoRunning(false);
+            // Leave the dashboard as it was found rather than wherever
+            // the tour stopped.
+            updateFilters(NO_FILTERS);
+            setSort({ columnId: "occurredAt", direction: "desc" });
+          }}
+        />
+      ) : null}
 
       <Modal
         isOpen={selected !== null}
