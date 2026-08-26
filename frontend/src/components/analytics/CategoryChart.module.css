@@ -1,0 +1,160 @@
+.root {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.chartWrap {
+  position: relative;
+  width: 13rem;
+  height: 13rem;
+}
+
+.slice {
+  cursor: pointer;
+  transition: opacity var(--duration-base) var(--ease-out);
+}
+
+.slice:hover {
+  /* Recharts renders slices as <path>, which has no box to shadow, so
+     hover is signalled by lifting opacity instead. */
+  opacity: 0.85 !important;
+}
+
+.centre {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  /* Clicks must reach the slices underneath. */
+  pointer-events: none;
+  text-align: center;
+  padding: 0 var(--space-6);
+}
+
+.centreLabel {
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.centreValue {
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
+  color: var(--text-primary);
+}
+
+/* --- Legend ------------------------------------------------------- */
+
+.legend {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.legendItem {
+  display: grid;
+  /* swatch | name (flexible) | value | share */
+  grid-template-columns: auto minmax(0, 1fr) auto 2.5rem;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  text-align: left;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.legendItem:hover {
+  background-color: var(--bg-surface-hover);
+}
+
+.on {
+  background-color: var(--action-subtle-bg);
+}
+
+.swatch {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: var(--radius-sm);
+  flex: none;
+}
+
+.legendName {
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.on .legendName {
+  color: var(--text-primary);
+  font-weight: var(--weight-medium);
+}
+
+.legendValue {
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-medium);
+  color: var(--text-primary);
+}
+
+.legendShare {
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--text-tertiary);
+}
+
+/* --- States ------------------------------------------------------- */
+
+.placeholder {
+  height: 13rem;
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-surface-sunken);
+}
+
+.empty {
+  display: grid;
+  place-items: center;
+  height: 13rem;
+  color: var(--text-tertiary);
+  font-size: var(--text-md);
+}
+
+@media (max-width: 900px) {
+  .root {
+    /* Donut above, legend below — two columns cannot both stay readable
+       once the card narrows. */
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: var(--space-4);
+  }
+
+  .legend {
+    width: 100%;
+  }
+}
+
+@media (hover: none) {
+  .legendItem:hover {
+    background-color: revert;
+  }
+}

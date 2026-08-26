@@ -1,0 +1,85 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.hint {
+  font-size: var(--text-md);
+  color: var(--text-secondary);
+}
+
+/* --- Cell content ------------------------------------------------- */
+
+.merchant {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.merchantName {
+  font-weight: var(--weight-medium);
+  color: var(--text-primary);
+  /* Truncate rather than wrap: a long merchant name should not make one
+     row twice the height of its neighbours. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The category repeats under the merchant only once the Category column
+   itself has been dropped, so the information is never lost and never
+   duplicated. */
+.merchantMeta {
+  display: none;
+  font-size: var(--text-2xs);
+  color: var(--text-tertiary);
+}
+
+@media (max-width: 768px) {
+  .merchantMeta {
+    display: block;
+  }
+}
+
+.coins {
+  font-weight: var(--weight-medium);
+  color: var(--coin-fg);
+}
+
+.zero {
+  color: var(--text-disabled);
+}
+
+/* --- State examples ----------------------------------------------- */
+
+.stateGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-5);
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.stateLabel {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}

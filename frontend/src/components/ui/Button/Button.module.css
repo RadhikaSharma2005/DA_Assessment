@@ -1,0 +1,161 @@
+.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-family: var(--font-sans);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+  text-align: center;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+/* Pressed feedback. Sub-pixel on purpose — enough to feel, not enough to
+   nudge neighbouring layout. */
+.button:not(:disabled):active {
+  transform: translateY(1px);
+}
+
+.button:disabled {
+  opacity: 0.55;
+}
+
+/* While loading the button is disabled but should not look inert — the
+   spinner is doing the communicating. */
+.button[data-loading] {
+  opacity: 1;
+}
+
+.content {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.button[data-loading] .content {
+  /* Hidden but still occupying space, so the button keeps its width. */
+  visibility: hidden;
+}
+
+.spinnerSlot {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon > svg {
+  width: 1em;
+  height: 1em;
+}
+
+.fullWidth {
+  width: 100%;
+}
+
+/* ---------------------------------------------------------------
+   SIZES
+   min-height meets the 44px tap target at md and lg. sm is for dense
+   toolbar rows where the control sits inside a larger hit area.
+   --------------------------------------------------------------- */
+
+.sm {
+  min-height: 2rem;
+  padding: 0 var(--space-3);
+  font-size: var(--text-xs);
+}
+
+.md {
+  min-height: 2.5rem;
+  padding: 0 var(--space-4);
+  font-size: var(--text-md);
+}
+
+.lg {
+  min-height: var(--tap-target-min);
+  padding: 0 var(--space-6);
+  font-size: var(--text-lg);
+}
+
+/* ---------------------------------------------------------------
+   VARIANTS
+   --------------------------------------------------------------- */
+
+.primary {
+  color: var(--action-fg);
+  background-color: var(--action-bg);
+  box-shadow: var(--shadow-xs);
+}
+
+.primary:not(:disabled):hover {
+  background-color: var(--action-bg-hover);
+}
+
+.primary:not(:disabled):active {
+  background-color: var(--action-bg-active);
+}
+
+.secondary {
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
+  border-color: var(--border-default);
+  box-shadow: var(--shadow-xs);
+}
+
+.secondary:not(:disabled):hover {
+  background-color: var(--bg-surface-hover);
+  border-color: var(--border-strong);
+}
+
+.secondary:not(:disabled):active {
+  background-color: var(--bg-surface-active);
+}
+
+.ghost {
+  color: var(--text-secondary);
+  background-color: transparent;
+}
+
+.ghost:not(:disabled):hover {
+  color: var(--text-primary);
+  background-color: var(--bg-surface-hover);
+}
+
+.ghost:not(:disabled):active {
+  background-color: var(--bg-surface-active);
+}
+
+.danger {
+  color: var(--danger-fg);
+  background-color: var(--danger-bg);
+  box-shadow: var(--shadow-xs);
+}
+
+.danger:not(:disabled):hover {
+  background-color: var(--danger-bg-hover);
+}
+
+/* Hover styles are skipped on touch, where :hover sticks after a tap. */
+@media (hover: none) {
+  .button:hover {
+    background-color: revert;
+    border-color: revert;
+    color: revert;
+  }
+}

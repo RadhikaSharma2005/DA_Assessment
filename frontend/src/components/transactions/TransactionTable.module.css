@@ -1,0 +1,52 @@
+.merchant {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  /* Lets the name truncate instead of forcing the column wider. */
+  min-width: 0;
+}
+
+.merchantName {
+  font-weight: var(--weight-medium);
+  color: var(--text-primary);
+  /* Truncate rather than wrap — one long merchant name should not make a
+     single row twice the height of its neighbours. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The category appears under the merchant only once the Category column
+   itself has been hidden, so the information is never lost and never
+   shown twice. Breakpoint matches `hideBelow: "md"` in Table.module.css. */
+.merchantMeta {
+  display: none;
+  font-size: var(--text-2xs);
+  color: var(--text-tertiary);
+}
+
+@media (max-width: 768px) {
+  .merchantMeta {
+    display: block;
+  }
+}
+
+.amount {
+  font-weight: var(--weight-medium);
+}
+
+/* A failed payment was never charged, so showing its amount at full
+   strength overstates it. Struck through and dimmed reads as "not taken". */
+.amountFailed {
+  color: var(--text-tertiary);
+  text-decoration: line-through;
+}
+
+.coins {
+  font-weight: var(--weight-medium);
+  color: var(--coin-fg);
+}
+
+.noCoins {
+  color: var(--text-disabled);
+}

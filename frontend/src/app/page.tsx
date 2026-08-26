@@ -1,18 +1,25 @@
-export default function HomePage() {
+import type { Metadata } from "next";
+
+import { DashboardView } from "@/components/dashboard/DashboardView";
+import { MOCK_CATEGORIES, MOCK_TRANSACTIONS } from "@/lib/mock-transactions";
+
+export const metadata: Metadata = {
+  title: "Dashboard",
+};
+
+/**
+ * The dashboard route.
+ *
+ * A server component. It reads the data and hands it to `DashboardView`,
+ * which carries "use client" and owns all the interaction. Keeping the
+ * route itself on the server means the data fetch moves here — to the API
+ * — without restructuring anything.
+ */
+export default function DashboardPage() {
   return (
-    <main style={{ padding: "var(--space-8)" }}>
-      <h1
-        style={{
-          fontSize: "var(--text-3xl)",
-          fontWeight: "var(--weight-bold)",
-          letterSpacing: "var(--tracking-tight)",
-        }}
-      >
-        Tally
-      </h1>
-      <p style={{ color: "var(--text-secondary)", marginTop: "var(--space-2)" }}>
-        Setup complete. Design tokens are live.
-      </p>
-    </main>
+    <DashboardView
+      transactions={MOCK_TRANSACTIONS}
+      categories={MOCK_CATEGORIES}
+    />
   );
 }

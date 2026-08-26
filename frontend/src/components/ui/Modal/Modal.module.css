@@ -1,0 +1,159 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  display: flex;
+  /* Bottom-aligned on small screens (see the media query) but centred
+     here, with padding so the panel never touches the viewport edge. */
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background-color: var(--bg-overlay);
+  animation: fadeIn var(--duration-base) var(--ease-out);
+}
+
+.panel {
+  position: relative;
+  z-index: var(--z-modal);
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  /* Never taller than the viewport; the body scrolls instead. */
+  max-height: calc(100vh - var(--space-8));
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  animation: panelIn var(--duration-base) var(--ease-out);
+}
+
+/* The panel takes focus programmatically when it holds no controls. That
+   is a fallback, not a user action, so it should not paint a focus ring. */
+.panel:focus {
+  outline: none;
+}
+
+.sm {
+  max-width: 24rem;
+}
+
+.md {
+  max-width: 34rem;
+}
+
+.lg {
+  max-width: 48rem;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.headerText {
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-snug);
+  color: var(--text-primary);
+}
+
+.description {
+  margin-top: var(--space-1);
+  font-size: var(--text-md);
+  color: var(--text-secondary);
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  /* Meets the 44px touch target while looking like a 32px control. */
+  width: var(--tap-target-min);
+  height: var(--tap-target-min);
+  margin: calc(var(--space-2) * -1);
+  border-radius: var(--radius-md);
+  color: var(--text-tertiary);
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.close:hover {
+  color: var(--text-primary);
+  background-color: var(--bg-surface-hover);
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-5);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-top: 1px solid var(--border-subtle);
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+/* On a phone, a centred dialog sits under the thumb awkwardly and gets
+   covered by the keyboard. Anchor it to the bottom edge instead — the
+   pattern every native sheet uses. */
+@media (max-width: 560px) {
+  .backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .panel {
+    max-width: none;
+    max-height: 88vh;
+    border-bottom: none;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    animation: sheetIn var(--duration-base) var(--ease-out);
+  }
+
+  .footer {
+    /* Clears the home indicator on iOS. */
+    padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  }
+
+  @keyframes sheetIn {
+    from {
+      transform: translateY(100%);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .panel {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,109 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  /* min-width: 0 lets a card shrink below the intrinsic width of its
+     contents. Without it a wide table or a long merchant name forces the
+     card wider than its grid column and the page scrolls sideways at
+     360px. This single line prevents most narrow-screen overflow. */
+  min-width: 0;
+  background-color: var(--bg-surface);
+  border-radius: var(--radius-lg);
+}
+
+.flat {
+  border: 1px solid var(--border-subtle);
+}
+
+.raised {
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Padding applies to the card itself only when it has no header/body/footer
+   children of its own — those bring their own padding. */
+.p-none {
+  padding: 0;
+}
+
+.p-sm {
+  padding: var(--space-3);
+}
+
+.p-md {
+  padding: var(--space-5);
+}
+
+.p-lg {
+  padding: var(--space-6);
+}
+
+/* A card built from header + body + footer manages its own spacing, so the
+   outer padding is dropped to avoid doubling up. */
+.card:has(> .header) {
+  padding: 0;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.headerText {
+  min-width: 0; /* allows the title to truncate rather than push the action out */
+}
+
+.title {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-primary);
+}
+
+.description {
+  margin-top: var(--space-1);
+  font-size: var(--text-md);
+  color: var(--text-secondary);
+}
+
+.action {
+  flex: none;
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-5);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-top: 1px solid var(--border-subtle);
+}
+
+@media (max-width: 480px) {
+  .header {
+    /* Stack the action under the title rather than letting the two fight
+       for a 360px row. */
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+
+  .body {
+    padding: var(--space-4);
+  }
+
+  .footer {
+    padding: var(--space-3) var(--space-4);
+  }
+}

@@ -1,0 +1,63 @@
+.skeleton {
+  display: block;
+  background-color: var(--bg-surface-sunken);
+  border-radius: var(--radius-sm);
+  /* A sheen travelling left to right reads as "loading" far better than a
+     flat block does. The gradient is transparent at both ends so it works
+     on any surface colour and needs no dark-theme override. */
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--bg-surface-hover) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.text {
+  height: 0.75rem;
+  border-radius: var(--radius-sm);
+}
+
+/* Consecutive text lines need breathing room to read as separate lines. */
+.text + .text {
+  margin-top: var(--space-2);
+}
+
+.block {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-md);
+}
+
+.circle {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-full);
+}
+
+.stack {
+  display: block;
+  width: 100%;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* The global reduced-motion rule would freeze the sheen at one position,
+   leaving a permanent bright stripe. Drop the gradient entirely and hold a
+   flat block instead. */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    background-image: none;
+    animation: none !important;
+  }
+}

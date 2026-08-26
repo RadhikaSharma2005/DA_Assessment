@@ -1,0 +1,61 @@
+.card {
+  /* Lets the card shrink inside the grid rather than forcing a column
+     wider than its track. */
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.label {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  /* Uppercase text is cramped at small sizes; widening the tracking is
+     the standard correction. */
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+.accessory {
+  flex: none;
+}
+
+.value {
+  margin-top: var(--space-2);
+  font-family: var(--font-numeric);
+  /* Equal-width digits, so figures line up between cards and do not
+     jitter when a value updates. */
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+  /* The default 1.55 leaves a lot of air around a 32px number and makes
+     the card taller than it needs to be. */
+  line-height: var(--leading-tight);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+/* Occupies the same vertical space as .value so the card does not resize
+   when loading finishes. */
+.valueSkeleton {
+  height: var(--text-3xl);
+  margin-top: var(--space-2);
+}
+
+.note {
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+}
+
+@media (max-width: 480px) {
+  .value {
+    font-size: var(--text-2xl);
+  }
+}

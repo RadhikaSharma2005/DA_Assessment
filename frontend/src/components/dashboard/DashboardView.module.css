@@ -1,0 +1,98 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.pageHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.title {
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+}
+
+.subtitle {
+  margin-top: var(--space-2);
+  color: var(--text-secondary);
+}
+
+.sectionTitle {
+  margin-bottom: var(--space-4);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+/* Four across on desktop, collapsing to one at 360px. The min() is what
+   prevents overflow: below 14rem of available width the floor becomes
+   100% instead of forcing the track past the viewport. */
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-4);
+}
+
+.charts {
+  display: grid;
+  /* The donut plus its value legend needs more room than the bar chart,
+     hence the uneven split rather than 1fr 1fr. */
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.table {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* The section heading has its own margin; the flex gap would double it. */
+.table > .sectionTitle {
+  margin-bottom: 0;
+}
+
+@media (max-width: 1024px) {
+  .charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .root {
+    gap: var(--space-6);
+  }
+
+  .title {
+    font-size: var(--text-2xl);
+  }
+}
+
+/* While a filter transition renders, the previous result stays on screen
+   and interactive — just dimmed, so it reads as "updating" rather than as
+   stale or frozen.
+
+   Scoped to the local classes rather than written as a bare
+   `[data-pending]`: CSS Modules rejects a selector with no local class or
+   id, because there is nothing in it to scope. */
+.charts[data-pending],
+.table[data-pending] {
+  opacity: 0.6;
+  transition: opacity var(--duration-base) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .charts[data-pending],
+  .table[data-pending] {
+    transition: none;
+  }
+}

@@ -1,0 +1,56 @@
+.spinner {
+  display: inline-block;
+  flex: none;
+  border-radius: var(--radius-full);
+  /* currentColor ties the spinner to whatever text colour it sits in, so it
+     works on every button variant without a per-variant override. */
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-right-color: transparent;
+  opacity: 0.9;
+  animation: spin 620ms linear infinite;
+}
+
+.sm {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-width: 1.5px;
+}
+
+.md {
+  width: 1rem;
+  height: 1rem;
+}
+
+.lg {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-width: 2.5px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* The global reduced-motion rule collapses animation duration to ~0, which
+   would freeze the spinner mid-rotation and read as "stuck". Pulse opacity
+   instead, so the element still signals activity without rotating. */
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: pulse 1.4s ease-in-out infinite !important;
+    border-top-color: currentColor;
+    border-right-color: transparent;
+  }
+
+  @keyframes pulse {
+    0%,
+    100% {
+      opacity: 0.35;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+}

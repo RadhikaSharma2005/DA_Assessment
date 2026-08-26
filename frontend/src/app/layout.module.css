@@ -1,0 +1,33 @@
+/* Visible only when focused, so keyboard users can skip the header but
+   the link never intrudes on a pointer user. Positioned off-screen rather
+   than display:none, which would make it unfocusable. */
+.skipLink {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: var(--z-toast);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--action-bg);
+  color: var(--action-fg);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  transform: translateY(-200%);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.skipLink:focus-visible {
+  transform: translateY(0);
+}
+
+.main {
+  max-width: var(--layout-max);
+  margin: 0 auto;
+  padding: var(--space-8) var(--layout-gutter) var(--space-16);
+}
+
+@media (max-width: 560px) {
+  .main {
+    padding-top: var(--space-6);
+  }
+}

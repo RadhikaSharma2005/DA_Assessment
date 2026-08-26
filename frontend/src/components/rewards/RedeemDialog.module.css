@@ -1,0 +1,106 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.lead {
+  font-size: var(--text-md);
+  color: var(--text-secondary);
+  line-height: var(--leading-normal);
+}
+
+.lead strong {
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+/* --- Ledger ------------------------------------------------------- */
+
+.ledger {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--bg-surface-sunken);
+  border-radius: var(--radius-md);
+}
+
+.ledgerRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-1) 0;
+  font-size: var(--text-md);
+  color: var(--text-secondary);
+}
+
+.ledgerRow dd {
+  font-family: var(--font-numeric);
+  /* Equal-width digits keep the three figures right-aligned against each
+     other, so the subtraction reads as a sum. */
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-medium);
+  color: var(--text-primary);
+}
+
+.ledgerTotal {
+  margin-top: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.ledgerTotal dt {
+  font-weight: var(--weight-medium);
+  color: var(--text-primary);
+}
+
+.ledgerTotal dd {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+
+.debit {
+  color: var(--coin-fg) !important;
+}
+
+.note {
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+}
+
+.reference {
+  font-size: var(--text-2xs);
+  color: var(--text-tertiary);
+}
+
+.reference code {
+  font-family: var(--font-mono);
+}
+
+/* --- Outcome marks ------------------------------------------------ */
+
+.successMark,
+.errorMark {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-full);
+}
+
+.successMark {
+  color: var(--status-success-fg);
+  background-color: var(--status-success-bg);
+}
+
+.errorMark {
+  color: var(--status-failed-fg);
+  background-color: var(--status-failed-bg);
+}
+
+.errorTitle {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}

@@ -1,0 +1,97 @@
+.root {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+}
+
+.summary {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  /* Equal-width digits, so the row count does not jitter as pages change. */
+  font-variant-numeric: tabular-nums;
+}
+
+.summaryStrong {
+  font-weight: var(--weight-medium);
+  color: var(--text-primary);
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.pageList {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.arrow,
+.page {
+  display: grid;
+  place-items: center;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+}
+
+.arrow:not(:disabled):hover,
+.page:hover {
+  color: var(--text-primary);
+  background-color: var(--bg-surface-hover);
+}
+
+.arrow:disabled {
+  color: var(--text-disabled);
+}
+
+.pageActive,
+.pageActive:hover {
+  color: var(--action-fg);
+  background-color: var(--action-bg);
+  border-color: var(--action-bg);
+}
+
+.gap {
+  display: grid;
+  place-items: center;
+  min-width: 1.5rem;
+  height: 2rem;
+  color: var(--text-disabled);
+}
+
+@media (max-width: 480px) {
+  .root {
+    /* Centre both halves rather than pushing them to opposite edges of a
+       360px screen, where they would collide. */
+    justify-content: center;
+  }
+
+  .summary {
+    width: 100%;
+    text-align: center;
+  }
+}
+
+@media (hover: none) {
+  .arrow:hover,
+  .page:hover {
+    background-color: revert;
+    color: revert;
+  }
+}

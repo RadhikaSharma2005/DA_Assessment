@@ -1,0 +1,159 @@
+"use client";
+
+import { clsx } from "clsx";
+import { memo } from "react";
+import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
+
+import { formatRupees } from "@/lib/format";
+import type { CategoryDatum } from "@/lib/analytics";
+import styles from "./CategoryChart.module.css";
+
+export interface CategoryChartProps {
+  data: CategoryDatum[];
+  /** Currently filtered category, highlighted and toggled off on re-click. */
+  selectedCategory: string | null;
+  onSelectCategory: (category: string | null) => void;
+  isLoading?: boolean;
+}
+
+/**
+ * Spend by category, as a donut with a value legend.
+ *
+ * Three things follow from the data-viz rules:
+ *
+ *  - Colour comes from the caller, keyed to category identity, so
+ *    filtering does not repaint the surviving slices.
+ *  - The legend carries the rupee value beside every swatch. Three of the
+ *    eight light-mode hues sit below 3:1 against the surface, and the
+ *    relief rule requires visible labels rather than colour alone.
+ *  - A 2px gap between segments separates adjacent hues, which is what
+ *    lets the palette clear its colour-vision-deficiency threshold.
+ */
+function CategoryChartImpl({
+  data,
+  selectedCategory,
+  onSelectCategory,
+  isLoading = false,
+}: CategoryChartProps) {
+  const total = data.reduce((sum, d) => sum + d.total, 0);
+
+  if (isLoading) {
+    return <div className={styles.placeholder} aria-hidden="true" />;
+  }
+
+  if (data.length === 0) {
+    return (
+      <p className={styles.empty} role="status">
+        No settled spending to chart yet.
+      </p>
+    );
+  }
+
+  return (
+    <div className={styles.root}>
+      <div className={styles.chartWrap}>
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie
+              data={data}
+              dataKey="total"
+              nameKey="category"
+              cx="50%"
+              cy="50%"
+              innerRadius="62%"
+              outerRadius="100%"
+              // The gap between segments, in degrees.
+              paddingAngle={2}
+              startAngle={90}
+              endAngle={-270}
+              isAnimationActive={false}
+              stroke="none"
+            >
+              {data.map((entry) => {
+                const isDimmed =
+                  selectedCategory !== null &&
+                  selectedCategory !== entry.category;
+
+                return (
+                  <Cell
+                    key={entry.category}
+                    // A CSS variable as an SVG fill, so the slice re-colours
+                    // on theme change with no JavaScript.
+                    fill={entry.color}
+                    opacity={isDimmed ? 0.25 : 1}
+                    className={styles.slice}
+                    onClick={() =>
+                      onSelectCategory(
+                        selectedCategory === entry.category
+                          ? null
+                          : entry.category,
+                      )
+                    }
+                  />
+                );
+              })}
+            </Pie>
+          </PieChart>
+        </ResponsiveContainer>
+
+        {/* The hole in the donut is the natural place for the total, and
+            it saves a separate label. */}
+        <div className={styles.centre} aria-hidden="true">
+          <span className={styles.centreLabel}>
+            {selectedCategory ?? "Total"}
+          </span>
+          <span className={styles.centreValue}>
+            {formatRupees(
+              selectedCategory
+                ? (data.find((d) => d.category === selectedCategory)?.total ?? 0)
+                : total,
+            )}
+          </span>
+        </div>
+      </div>
+
+      {/* A real button list rather than Recharts' legend: it is keyboard
+          operable, announces its pressed state, and doubles as the filter
+          control. */}
+      <ul className={styles.legend}>
+        {data.map((entry) => {
+          const isSelected = selectedCategory === entry.category;
+
+          return (
+            <li key={entry.category}>
+              <button
+                type="button"
+                aria-pressed={isSelected}
+                className={clsx(styles.legendItem, isSelected && styles.on)}
+                onClick={() =>
+                  onSelectCategory(isSelected ? null : entry.category)
+                }
+              >
+                <span
+                  className={styles.swatch}
+                  style={{ backgroundColor: entry.color }}
+                  aria-hidden="true"
+                />
+                <span className={styles.legendName}>{entry.category}</span>
+                <span className={styles.legendValue}>
+                  {formatRupees(entry.total)}
+                </span>
+                <span className={styles.legendShare}>
+                  {Math.round(entry.share * 100)}%
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * Memoised because rendering an SVG donut is expensive and this component's
+ * props only change when the filtered data does. Without it, paging the
+ * table or opening the detail modal — neither of which touches the chart —
+ * would re-render the whole thing.
+ */
+export const CategoryChart = memo(CategoryChartImpl);

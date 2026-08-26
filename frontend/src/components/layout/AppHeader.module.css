@@ -1,0 +1,167 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  /* Frosted backdrop where supported, so content scrolling underneath is
+     suggested rather than hidden. */
+  backdrop-filter: saturate(1.6) blur(8px);
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: var(--layout-max);
+  min-height: var(--header-height);
+  margin: 0 auto;
+  padding: 0 var(--layout-gutter);
+}
+
+/* --- Brand -------------------------------------------------------- */
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+}
+
+.mark {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+    135deg,
+    var(--c-brand-500),
+    var(--c-brand-700)
+  );
+}
+
+.brandName {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-primary);
+}
+
+/* --- Nav ---------------------------------------------------------- */
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  /* Takes the space between brand and the right-hand cluster, and is
+     allowed to scroll rather than push them apart. */
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nav::-webkit-scrollbar {
+  display: none;
+}
+
+.navLink {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.navLink:hover {
+  color: var(--text-primary);
+  background-color: var(--bg-surface-hover);
+}
+
+.navActive {
+  color: var(--action-subtle-fg);
+  background-color: var(--action-subtle-bg);
+}
+
+/* --- Right cluster ------------------------------------------------ */
+
+.right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+}
+
+.balance {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 2rem;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-full);
+  background-color: var(--coin-bg);
+  color: var(--coin-fg);
+}
+
+.coinIcon {
+  flex: none;
+}
+
+.balanceValue {
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.themeToggle {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.themeToggle:hover {
+  color: var(--text-primary);
+  background-color: var(--bg-surface-hover);
+}
+
+@media (max-width: 640px) {
+  .inner {
+    gap: var(--space-3);
+  }
+
+  /* The wordmark goes; the gradient square still identifies the app and
+     buys back room for the nav and the balance. */
+  .brandName {
+    display: none;
+  }
+
+  .navLink {
+    padding: var(--space-2);
+    font-size: var(--text-sm);
+  }
+}
+
+@media (hover: none) {
+  .navLink:hover,
+  .themeToggle:hover {
+    background-color: revert;
+    color: revert;
+  }
+}
+
+/* Dimmed while a redemption is in flight, so the figure reads as
+   provisional rather than settled. */
+.balancePending {
+  opacity: 0.6;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
