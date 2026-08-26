@@ -107,17 +107,6 @@
 
 /* --- Confirm step detail ------------------------------------------ */
 
-/* The photograph, bled to the dialog's edges. The modal body pads its
-   content, so negative margins pull this back out to the panel edge —
-   the image should meet the sides the way it does on the card. */
-.hero {
-  position: relative;
-  height: 8rem;
-  margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) 0;
-  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-  overflow: hidden;
-}
-
 .summary {
   display: flex;
   flex-direction: column;

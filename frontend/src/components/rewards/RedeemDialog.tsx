@@ -1,7 +1,6 @@
 "use client";
 
 import { Badge, Button, Modal } from "@/components/ui";
-import { artKindFor, RewardArt } from "./RewardArt";
 import { describeError, isApiError } from "@/lib/api/errors";
 import type { RedeemResult, Reward } from "@/lib/api/rewards";
 import { formatCount, formatRupeesExact } from "@/lib/format";
@@ -75,12 +74,6 @@ export function RedeemDialog({
 
     return (
       <div className={styles.body}>
-        {/* The same photograph as the card, so there is no doubt which
-            reward is being confirmed. */}
-        <div className={styles.hero}>
-          <RewardArt kind={artKindFor(r)} />
-        </div>
-
         <div className={styles.summary}>
           <p className={styles.rewardName}>{r.name}</p>
           <p className={styles.rewardDescription}>{r.description}</p>
