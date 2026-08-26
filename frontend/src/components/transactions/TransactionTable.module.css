@@ -1,3 +1,12 @@
+/* Avatar and text as one row, so the two-line text block stays centred
+   against the chip whatever the row height. */
+.merchantCell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
 .merchant {
   display: flex;
   flex-direction: column;

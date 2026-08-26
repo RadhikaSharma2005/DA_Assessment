@@ -238,6 +238,38 @@
   --chart-grid: var(--border-subtle);
   --chart-axis: var(--text-tertiary);
 
+
+  /* -----------------------------------------------------------
+     8. SURFACE TREATMENT
+     Depth cues, kept as tokens so light and dark stay in step.
+     ----------------------------------------------------------- */
+
+  /* A barely-there wash behind the page. Two soft radial pools of
+     brand and coin colour, at very low alpha — enough to stop the
+     canvas reading as flat grey, not enough to notice directly. */
+  --canvas-wash:
+    radial-gradient(60rem 40rem at 12% -8%, rgb(107 99 241 / 0.07), transparent 60%),
+    radial-gradient(50rem 34rem at 92% 4%, rgb(253 176 34 / 0.05), transparent 55%);
+
+  /* A 1px highlight along a raised surface's top edge, the way real
+     light catches an edge. Sits under the border, never replaces it. */
+  --surface-sheen: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.7),
+    rgb(255 255 255 / 0) 40%
+  );
+
+  /* Tinted shadows read as more natural than neutral grey ones —
+     the brand hue at low alpha rather than pure black. */
+  --shadow-card: 0 1px 2px rgb(64 48 158 / 0.04),
+    0 4px 12px rgb(64 48 158 / 0.06);
+  --shadow-card-hover: 0 2px 4px rgb(64 48 158 / 0.06),
+    0 12px 28px rgb(64 48 158 / 0.1);
+
+  /* Accent rule for a card's leading edge. */
+  --accent-brand: linear-gradient(180deg, var(--c-brand-400), var(--c-brand-600));
+  --accent-coin: linear-gradient(180deg, var(--c-coin-300), var(--c-coin-500));
+
   color-scheme: light;
 }
 
@@ -316,6 +348,23 @@
   --chart-7: #9085e9;
   --chart-8: #e66767;
   --chart-other: var(--c-neutral-500);
+
+
+  /* Dark surfaces need the opposite treatment: the wash is stronger
+     (dark canvases swallow low-alpha colour) and the sheen becomes a
+     faint white edge rather than a bright one. */
+  --canvas-wash:
+    radial-gradient(60rem 40rem at 12% -8%, rgb(107 99 241 / 0.12), transparent 60%),
+    radial-gradient(50rem 34rem at 92% 4%, rgb(253 176 34 / 0.06), transparent 55%);
+
+  --surface-sheen: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.06),
+    rgb(255 255 255 / 0) 40%
+  );
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px rgb(0 0 0 / 0.35);
+  --shadow-card-hover: 0 2px 4px rgb(0 0 0 / 0.5), 0 12px 28px rgb(0 0 0 / 0.45);
 
   --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.6), 0 4px 8px rgb(0 0 0 / 0.4);
 }

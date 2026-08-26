@@ -116,6 +116,7 @@ export function RewardsView() {
     <div className={styles.root}>
       <header className={styles.pageHeader}>
         <div>
+          <p className={styles.eyebrow}>Earn &amp; redeem</p>
           <h1 className={styles.title}>Rewards</h1>
           <p className={styles.subtitle}>
             Earn one coin for every ₹100 you spend, up to 50 coins per payment.
@@ -131,6 +132,7 @@ export function RewardsView() {
         <div className={styles.statGrid}>
           <StatCard
             label="Coin balance"
+            accent="coin"
             value={formatCount(balance)}
             note="Earned on settled payments, less redemptions"
             accessory={

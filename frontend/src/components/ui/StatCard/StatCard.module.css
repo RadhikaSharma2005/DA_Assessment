@@ -1,7 +1,74 @@
 .card {
+  position: relative;
   /* Lets the card shrink inside the grid rather than forcing a column
      wider than its track. */
   min-width: 0;
+  /* Clips the accent rule to the card's rounded corners. */
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+  transition:
+    box-shadow var(--duration-base) var(--ease-out),
+    transform var(--duration-base) var(--ease-out);
+}
+
+/* A light-catch along the top edge, the way a raised surface would read
+   under a light source above it. Sits over the background, under content. */
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3rem;
+  background: var(--surface-sheen);
+  pointer-events: none;
+}
+
+.card:hover {
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-2px);
+}
+
+/* The accent rule. A pseudo-element rather than a border so it does not
+   take part in the box model and cannot shift the content by a pixel. */
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  border-radius: var(--radius-full);
+}
+
+.accent-brand::before {
+  background: var(--accent-brand);
+}
+
+.accent-coin::before {
+  background: var(--accent-coin);
+}
+
+.accent-none::before {
+  display: none;
+}
+
+/* Content sits above the sheen. */
+.head,
+.value,
+.note,
+.valueSkeleton {
+  position: relative;
+  z-index: 1;
+}
+
+@media (hover: none) {
+  .card:hover {
+    transform: none;
+    box-shadow: var(--shadow-card);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card:hover {
+    transform: none;
+  }
 }
 
 .head {

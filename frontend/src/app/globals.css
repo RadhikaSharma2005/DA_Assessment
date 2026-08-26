@@ -19,6 +19,12 @@ html {
 
 body {
   min-height: 100%;
+  /* The wash is fixed, so it stays put while content scrolls over it —
+     an attached background would slide away and the depth would read as
+     a moving artefact rather than as light on the page. */
+  background-image: var(--canvas-wash);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
   font-family: var(--font-sans);
   font-size: var(--text-md);
   line-height: var(--leading-normal);

@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge } from "@/components/ui";
+import { Avatar, Badge } from "@/components/ui";
 import type { BadgeTone } from "@/components/ui";
 
 import { formatDateTime, formatRupeesExact } from "@/lib/format";
@@ -34,6 +34,7 @@ export function TransactionDetail({ transaction }: { transaction: Transaction })
     <div className={styles.root}>
       {/* The amount is the reason the user opened this, so it leads. */}
       <div className={styles.hero}>
+        <Avatar name={transaction.merchant} size="lg" />
         <p className={styles.amount}>{formatRupeesExact(transaction.amount)}</p>
         <p className={styles.merchant}>{transaction.merchant}</p>
         <Badge tone={STATUS_TONE[transaction.status]} withDot>

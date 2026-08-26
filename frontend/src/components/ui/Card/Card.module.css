@@ -16,7 +16,10 @@
 
 .raised {
   border: 1px solid var(--border-subtle);
-  box-shadow: var(--shadow-sm);
+  /* A brand-tinted shadow rather than a neutral grey one — coloured
+     shadows read as light passing through the page's own palette
+     instead of as a drop-shadow effect layered on top. */
+  box-shadow: var(--shadow-card);
 }
 
 /* Padding applies to the card itself only when it has no header/body/footer

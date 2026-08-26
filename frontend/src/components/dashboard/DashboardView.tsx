@@ -212,6 +212,7 @@ export function DashboardView() {
     <div className={styles.root}>
       <header className={styles.pageHeader}>
         <div>
+          <p className={styles.eyebrow}>Overview</p>
           <h1 className={styles.title}>Dashboard</h1>
           <p className={styles.subtitle}>
             Your spending and rewards at a glance.
@@ -240,6 +241,7 @@ export function DashboardView() {
           />
           <StatCard
             label="Coins earned"
+            accent="coin"
             isLoading={summary.isPending}
             value={formatCount(summary.data?.coinsEarned ?? 0)}
             note="1 coin per ₹100, capped at 50"

@@ -25,6 +25,7 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   background-color: var(--bg-surface);
+  box-shadow: var(--shadow-card);
   /* Stops a trackpad swipe at the table edge from navigating back. */
   overscroll-behavior: contain;
 }
@@ -59,6 +60,9 @@
   /* And without a stacking context above the body, cell borders and
      focus rings paint over the header. */
   z-index: var(--z-sticky);
+  /* Frosts whatever passes beneath, where supported. The opaque colour
+     above is the fallback, so this only ever adds. */
+  backdrop-filter: saturate(1.4) blur(6px);
 }
 
 .th {
@@ -159,6 +163,13 @@
 
 .trInteractive:hover .td {
   background-color: var(--bg-surface-hover);
+}
+
+/* Marks the hovered row at its leading edge as well as by fill. The tint
+   alone is deliberately faint, and on a wide table the eye can lose which
+   row it is on halfway across. */
+.trInteractive:hover .td:first-child {
+  box-shadow: inset 3px 0 0 0 var(--border-brand);
 }
 
 /* A <tr> cannot reliably show an outline across browsers, so keyboard

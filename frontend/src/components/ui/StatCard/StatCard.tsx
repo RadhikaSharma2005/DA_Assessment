@@ -25,6 +25,14 @@ export interface StatCardProps {
   /** Swaps the value for a placeholder of the same height. */
   isLoading?: boolean;
 
+  /**
+   * Colour of the rule down the card's leading edge.
+   *
+   * Purely decorative — it groups the cards visually without encoding
+   * anything a reader would otherwise miss.
+   */
+  accent?: "brand" | "coin" | "none";
+
   className?: string;
 }
 
@@ -41,10 +49,14 @@ export function StatCard({
   note,
   accessory,
   isLoading = false,
+  accent = "brand",
   className,
 }: StatCardProps) {
   return (
-    <Card elevation="raised" className={clsx(styles.card, className)}>
+    <Card
+      elevation="raised"
+      className={clsx(styles.card, styles[`accent-${accent}`], className)}
+    >
       <div className={styles.head}>
         <p className={styles.label}>{label}</p>
         {accessory ? <div className={styles.accessory}>{accessory}</div> : null}

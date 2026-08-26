@@ -2,7 +2,7 @@
 
 import { memo, useMemo } from "react";
 
-import { Badge, Table } from "@/components/ui";
+import { Avatar, Badge, Table } from "@/components/ui";
 import type { BadgeTone, Column, SortState } from "@/components/ui";
 import { formatDateShort, formatRupees } from "@/lib/format";
 import type { Transaction, TransactionStatus } from "@/types/transaction";
@@ -73,11 +73,14 @@ function TransactionTableImpl({
         // largest share explicitly.
         width: "34%",
         cell: (row) => (
-          <div className={styles.merchant}>
-            <span className={styles.merchantName}>{row.merchant}</span>
-            {/* Shown only once the Category column drops out on narrow
-                screens, so the information survives without duplicating. */}
-            <span className={styles.merchantMeta}>{row.category}</span>
+          <div className={styles.merchantCell}>
+            <Avatar name={row.merchant} size="sm" />
+            <div className={styles.merchant}>
+              <span className={styles.merchantName}>{row.merchant}</span>
+              {/* Shown only once the Category column drops out on narrow
+                  screens, so the information survives without duplicating. */}
+              <span className={styles.merchantMeta}>{row.category}</span>
+            </div>
           </div>
         ),
       },
