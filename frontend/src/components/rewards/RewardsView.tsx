@@ -9,7 +9,6 @@ import { RewardCard } from "@/components/rewards/RewardCard";
 import { Badge, Skeleton, StatCard } from "@/components/ui";
 import {
   fetchRewards,
-  redeemNonexistentReward,
   redeemReward,
   type RedeemResult,
   type Reward,
@@ -30,7 +29,6 @@ export function RewardsView() {
   const [phase, setPhase] = useState<RedeemPhase>("confirm");
   const [result, setResult] = useState<RedeemResult | null>(null);
   const [error, setError] = useState<unknown>(null);
-  const [forceFailure, setForceFailure] = useState(false);
 
   /**
    * Holds the rollback returned by `applyOptimistic`.
@@ -64,19 +62,8 @@ export function RewardsView() {
     const rollback = applyOptimistic(selected.costCoins);
     rollbackRef.current = rollback;
 
-    // Disarm now, not on success. The control is labelled "next redeem
-    // fails", so it has to be single-shot — disarming only on the happy
-    // path left it armed after it fired, and every later attempt failed too.
-    const shouldFail = forceFailure;
-    setForceFailure(false);
-
     try {
-      const redeemed = shouldFail
-        ? // A real request for an id that does not exist — the server
-          // answers 404 REWARD_NOT_FOUND. A genuine failure, so this
-          // exercises the actual recovery path rather than a simulated one.
-          await redeemNonexistentReward()
-        : await redeemReward(selected.id);
+      const redeemed = await redeemReward(selected.id);
 
       // Commit the server's figure, not the locally computed one. If the
       // two ever disagree, the server is right.
@@ -98,7 +85,7 @@ export function RewardsView() {
       setError(caught);
       setPhase("error");
     }
-  }, [selected, forceFailure, applyOptimistic, commit, queryClient]);
+  }, [selected, applyOptimistic, commit, queryClient]);
 
   const close = useCallback(() => {
     // Defensive: if the dialog is dismissed with a request still pending,
@@ -190,26 +177,6 @@ export function RewardsView() {
         )}
       </section>
 
-      {/* Demo affordance, not product surface. See the note in submit(). */}
-      <aside className={styles.simulator}>
-        <div>
-          <p className={styles.simulatorTitle}>Test the failure path</p>
-          <p className={styles.simulatorNote}>
-            Sends a reward id the server does not have, so the next
-            redemption fails with a genuine 404 and you can watch the balance
-            recover. Removed before submission.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          aria-pressed={forceFailure}
-          className={styles.simulatorChip}
-          onClick={() => setForceFailure((on) => !on)}
-        >
-          {forceFailure ? "Armed — next redeem fails" : "Arm failure"}
-        </button>
-      </aside>
 
       <RedeemDialog
         reward={selected}

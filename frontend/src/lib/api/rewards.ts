@@ -63,15 +63,3 @@ export function redeemReward(rewardId: string): Promise<RedeemResult> {
   });
 }
 
-/**
- * Demo affordance. Sends a reward id that does not exist, so the server
- * answers with a genuine 404 REWARD_NOT_FOUND.
- *
- * A real request and a real error response, rather than a fake one — which
- * means it exercises the actual rollback path. The brief requires that a
- * failed redemption leave the balance correct, and a recovery path that
- * cannot be demonstrated is indistinguishable from one that does not work.
- */
-export function redeemNonexistentReward(): Promise<RedeemResult> {
-  return redeemReward("rw_this_does_not_exist");
-}

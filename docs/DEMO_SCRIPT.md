@@ -132,7 +132,7 @@ they can see it.
 > "The balance updates, and it's the server's figure, not one the client
 > worked out."
 
-**Now arm the failure switch and redeem again.**
+**Now click Redeem on the travel credit — it is out of stock.**
 
 > "This is the part the brief asks about. The balance deducts
 > optimistically the moment you confirm — and if the server refuses, it
@@ -140,9 +140,14 @@ they can see it.
 
 **Let it fail. Point at the balance.**
 
-> "Real 404 from the server, balance intact, and it says so. There's no
-> Try again button because a 404 will fail identically every time —
-> that's only offered for errors that could actually succeed on a retry."
+> "That's a real 409 from the server, the balance is intact, and the
+> dialog says so. There's no Try again button, because a withdrawn reward
+> will fail identically every time — that's only offered for errors which
+> could actually succeed on a retry."
+
+If you want a more dramatic failure, stop the API in your terminal before
+this step and redeem anything — you get a real connection failure and the
+same rollback."
 
 ---
 

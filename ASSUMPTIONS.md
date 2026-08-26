@@ -315,14 +315,21 @@ attempt — offering a retry there would be a lie.
 The UI branches on `code`, never on the message text, so copy can change
 without breaking logic.
 
-### The failure simulator
+### The failure simulator (removed)
 
-The rewards page carries a small dashed-outline panel that arms the next
-redemption to fail with either a 503 or a 422. A recovery path that cannot
-be demonstrated is indistinguishable from one that does not work.
+The rewards page briefly carried a panel that armed the next redemption to
+fail, so the rollback could be seen rather than taken on trust.
 
-It is scaffolding, not product surface — it has no counterpart against the
-real API and is removed with the mock client.
+It has been removed. It was never gated on the environment, so it would
+have shipped to users — a control inviting them to break their own
+redemption, above copy promising it would be gone. A development
+affordance that reaches production is worse than not having built it.
+
+The rollback itself is unchanged and still covered: `RewardsView.submit`
+undoes the optimistic deduction before it stores the error or changes the
+phase. It can still be exercised by stopping the API, which produces a
+real network failure, or by requesting a withdrawn reward — the travel
+credit returns 409 for exactly this reason.
 
 ### Balance state lives above both header and page
 
