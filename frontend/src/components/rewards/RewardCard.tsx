@@ -5,6 +5,7 @@ import { clsx } from "clsx";
 import { Badge, Button } from "@/components/ui";
 import { REWARD_KIND_LABEL, type Reward } from "@/lib/api/rewards";
 import { formatCount, formatRupees } from "@/lib/format";
+import { artKindFor, RewardArt } from "./RewardArt";
 import styles from "./RewardCard.module.css";
 
 export interface RewardCardProps {
@@ -33,6 +34,12 @@ export function RewardCard({
     <article
       className={clsx(styles.card, !reward.isAvailable && styles.withdrawn)}
     >
+      <RewardArt
+        kind={artKindFor(reward)}
+        muted={!reward.isAvailable}
+      />
+
+      <div className={styles.body}>
       <div className={styles.head}>
         <Badge tone={reward.isAvailable ? "brand" : "neutral"} size="sm">
           {REWARD_KIND_LABEL[reward.kind]}
@@ -88,6 +95,7 @@ export function RewardCard({
               ? "Redeem"
               : "Not enough coins"}
         </Button>
+      </div>
       </div>
     </article>
   );

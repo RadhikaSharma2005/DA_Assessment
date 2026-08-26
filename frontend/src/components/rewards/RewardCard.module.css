@@ -1,9 +1,11 @@
 .card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
   min-width: 0;
-  padding: var(--space-5);
+  /* No padding on the card itself — the art band bleeds to its edges and
+     the body below supplies its own. */
+  padding: 0;
+  overflow: hidden;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
@@ -28,6 +30,17 @@
 .withdrawn:hover {
   transform: none;
   box-shadow: none;
+}
+
+/* Everything below the art. Grows so the button lines up across cards of
+   differing description length. */
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-5);
 }
 
 .head {

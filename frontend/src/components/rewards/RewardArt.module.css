@@ -1,0 +1,54 @@
+.art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  /* Fixed height rather than an aspect ratio: every card in the grid must
+     have its art band end on the same line, whatever the card's width. */
+  height: 7.5rem;
+  /* Bleeds to the card's edges — the card sets `padding: 0` on itself and
+     pads its own body instead. */
+  border-bottom: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface-sunken);
+  overflow: hidden;
+}
+
+.drawing {
+  width: 4.5rem;
+  height: 4.5rem;
+  /* Slightly transparent so the line work sits in the wash rather than on
+     top of it. */
+  opacity: 0.9;
+  transition: transform var(--duration-slow) var(--ease-out);
+}
+
+/* A withdrawn reward's art recedes with the rest of the card. */
+.art[data-muted] .drawing {
+  opacity: 0.4;
+}
+
+.art[data-muted] {
+  filter: grayscale(0.6);
+}
+
+/* The drawing lifts slightly when the card is hovered. Scoped to a hover
+   on the card, so it responds to the whole surface rather than needing the
+   cursor on the illustration itself. */
+:global(article:hover) .drawing {
+  transform: scale(1.06) translateY(-2px);
+}
+
+@media (hover: none) {
+  :global(article:hover) .drawing {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawing {
+    transition: none;
+  }
+
+  :global(article:hover) .drawing {
+    transform: none;
+  }
+}
