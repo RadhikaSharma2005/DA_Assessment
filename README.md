@@ -9,6 +9,7 @@ where your money actually goes.
 
 Every product decision the brief left open is recorded, with reasoning, in
 [ASSUMPTIONS.md](ASSUMPTIONS.md).
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) covers putting it online.
 
 ---
 

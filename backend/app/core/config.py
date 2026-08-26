@@ -6,6 +6,7 @@ in the codebase reads `os.environ` directly — everything goes through the
 """
 
 from functools import lru_cache
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from pydantic import Field, PostgresDsn, computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -55,11 +56,50 @@ class Settings(BaseSettings):
     @computed_field  # type: ignore[prop-decorator]
     @property
     def async_database_url(self) -> str:
-        """SQLAlchemy needs the driver named explicitly in the scheme."""
+        """The DSN, normalised for asyncpg.
+
+        Two adjustments, both needed the moment this runs anywhere other
+        than a local machine:
+
+        1. The driver is named explicitly in the scheme, which SQLAlchemy
+           requires to pick an async dialect.
+
+        2. `sslmode` is stripped. Every managed Postgres — Neon, Render,
+           Supabase, Railway — hands out a DSN ending `?sslmode=require`.
+           That is libpq's parameter; asyncpg does not accept it and fails
+           with `connect() got an unexpected keyword argument 'sslmode'`.
+           TLS is still used: `connect_args` in db/session.py sets it from
+           `database_requires_ssl` below.
+        """
         dsn = str(self.database_url)
-        if dsn.startswith("postgresql+"):
-            return dsn
-        return dsn.replace("postgresql://", "postgresql+asyncpg://", 1)
+
+        if not dsn.startswith("postgresql+"):
+            dsn = dsn.replace("postgresql://", "postgresql+asyncpg://", 1)
+
+        # Drop the libpq-only parameters asyncpg rejects.
+        parsed = urlsplit(dsn)
+        if parsed.query:
+            kept = [
+                (k, v)
+                for k, v in parse_qsl(parsed.query, keep_blank_values=True)
+                if k not in {"sslmode", "channel_binding", "options"}
+            ]
+            dsn = urlunsplit(parsed._replace(query=urlencode(kept)))
+
+        return dsn
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def database_requires_ssl(self) -> bool:
+        """Whether to negotiate TLS to the database.
+
+        True when the original DSN asked for it, which every hosted
+        provider does. Local Postgres normally has no certificate, so
+        demanding TLS there would fail to connect.
+        """
+        query = urlsplit(str(self.database_url)).query
+        sslmode = dict(parse_qsl(query)).get("sslmode", "")
+        return sslmode in {"require", "verify-ca", "verify-full"}
 
 
 @lru_cache

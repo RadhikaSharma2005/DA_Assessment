@@ -1,0 +1,27 @@
+# Render blueprint for the API.
+#
+# The database is deliberately not defined here. Render's free Postgres
+# expires after 30 days, which is no use for a submission someone may open
+# later — use Neon's free tier and paste its connection string into
+# DATABASE_URL below.
+services:
+  - type: web
+    name: tally-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # 0.0.0.0, not 127.0.0.1: the container has to accept traffic from
+    # outside itself. $PORT is assigned by the platform, never fixed.
+    startCommand: python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: DATABASE_URL
+        sync: false   # set in the dashboard — it is a secret
+      - key: CORS_ORIGINS
+        sync: false   # your Vercel URL, once you have it
+      - key: ENVIRONMENT
+        value: production
+      - key: DEBUG
+        value: "false"

@@ -22,7 +22,13 @@ engine = create_async_engine(
     echo=settings.db_echo,
     pool_size=settings.db_pool_size,
     max_overflow=settings.db_max_overflow,
+    # Checks a pooled connection is alive before handing it out. Hosted
+    # Postgres closes idle connections aggressively, and without this the
+    # first request after a quiet spell fails on a dead socket.
     pool_pre_ping=True,
+    # TLS, when the DSN asked for it. asyncpg takes `ssl` here rather than
+    # `sslmode` in the URL — see Settings.async_database_url.
+    connect_args={"ssl": True} if settings.database_requires_ssl else {},
 )
 
 SessionFactory = async_sessionmaker(
