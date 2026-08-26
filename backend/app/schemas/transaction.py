@@ -5,7 +5,6 @@ from __future__ import annotations
 import datetime as dt
 import decimal
 from enum import Enum
-from typing import Literal
 
 from pydantic import Field, field_validator, model_validator
 
@@ -198,5 +197,3 @@ class TransactionFacets(ApiModel):
     latest: dt.datetime | None
     total_transactions: int
 
-
-SortColumnLiteral = Literal["occurred_at", "amount", "merchant"]

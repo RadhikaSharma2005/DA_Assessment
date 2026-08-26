@@ -1,95 +1,101 @@
 # Tally
 
-A credit-card companion app: pay your bills, earn reward coins, and see
-where your money actually goes.
+A credit-card companion app: see where your money goes, earn reward coins
+on the payments that settle, and spend them.
 
-- **Frontend** — Next.js 16, React 19, TypeScript, CSS Modules
-- **Backend** — FastAPI, SQLAlchemy 2.0 (async), asyncpg
-- **Database** — PostgreSQL
-
-Every product decision the brief left open is recorded, with reasoning, in
-[ASSUMPTIONS.md](ASSUMPTIONS.md).
-[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) covers putting it online.
+<!-- Fill these in after deploying. See docs/DEPLOYMENT.md. -->
+**Live:** _not yet deployed_
+**API docs:** _not yet deployed_
 
 ---
 
-## Prerequisites
+## What it does
 
-| | Version |
+**Transactions** — 9,813 payments in a table that stays responsive with
+the full set loaded. Filter by category, status, date range and amount,
+all combinable; search merchants as you type; sort by date, amount or
+merchant. Click a row for the full detail.
+
+**Spend analytics** — spending by category and a month-by-month trend.
+Clicking a chart filters the table, and filtering the table reshapes the
+charts. Both directions.
+
+**Rewards** — one coin per ₹100 on settled payments, capped at 50 per
+payment. The balance is visible on every page. Six rewards to redeem
+against, with a select → confirm → done flow that recovers cleanly when
+the server refuses.
+
+Every figure is computed in PostgreSQL. The browser holds 25 rows, never
+9,813.
+
+---
+
+## Stack
+
+| | |
 | --- | --- |
-| Node | 20 or newer |
-| Python | 3.11 or newer |
-| PostgreSQL | 16 or newer, running locally |
+| Frontend | Next.js 16, React 19, TypeScript, CSS Modules |
+| Charts | Recharts |
+| Request state | TanStack Query |
+| Backend | FastAPI, SQLAlchemy 2.0 (async), asyncpg |
+| Database | PostgreSQL 17 |
 
-Put the provided `transactions.json` in `data/` before seeding.
+Six runtime dependencies on the frontend. **No styling library** — all CSS
+is hand-written over the design tokens in `src/styles/tokens.css`, and the
+table is built from scratch.
 
 ---
 
-## Setup
+## Local setup
 
-### 1. Backend
+Needs **Node 20+**, **Python 3.11+**, and **PostgreSQL 16+** running
+locally.
+
+### 1. Database and API
 
 ```bash
 cd backend
 python -m venv .venv
-```
-
-```bash
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
-
-Copy the environment template and fill in your PostgreSQL password:
 
 ```bash
 copy .env.example .env
 ```
 
-`DATABASE_URL` is the only value you must change:
+Open `.env` and put your PostgreSQL password in `DATABASE_URL`. That is
+the only value you need to change.
 
-```
-DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/tally
-```
-
-### 2. Create the schema and load the data
-
-**One command.** It creates the database if it does not exist, applies
-`db/schema.sql`, seeds the reward catalogue, and bulk-loads every
-transaction from `data/transactions.json`:
+**One command creates the database, applies the schema, and loads the
+data:**
 
 ```bash
 .venv\Scripts\python.exe -m scripts.seed
 ```
 
-It is idempotent — every table is dropped and recreated, so running it
-twice leaves the same state as running it once.
-
-The script prints what it loaded: row count, date range, amount range, and
-every distinct category, status and payment method. Nothing in the backend
-hardcodes those values, so this output is the record of what is in the
-database.
-
-### 3. Run the API
+It creates the database if absent, applies `db/schema.sql`, seeds the
+reward catalogue, cleans the dataset and bulk-loads it. It is idempotent —
+running it twice leaves the same state as running it once. Expect a report
+of what was loaded and what was rejected.
 
 ```bash
 .venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
-- API — http://localhost:8000
-- Interactive docs — http://localhost:8000/docs
-- Health check — http://localhost:8000/health
+API on http://localhost:8000, browsable docs at **/docs**.
 
-### 4. Run the frontend
+### 2. Frontend
 
 ```bash
 cd frontend
 npm install
-```
-
-```bash
 npm run dev
 ```
 
 http://localhost:3000
+
+No environment file is needed locally — the client defaults to
+`http://localhost:8000/api/v1`.
 
 ---
 
@@ -105,18 +111,10 @@ http://localhost:3000
 | `GET` | `/api/v1/analytics/monthly` | Spend per month |
 | `GET` | `/api/v1/rewards` | Reward catalogue |
 | `GET` | `/api/v1/rewards/balance` | Coin balance |
-| `POST` | `/api/v1/rewards/redeem` | Redeem a reward |
+| `POST` | `/api/v1/rewards/redeem` | Redeem, with validation |
 
-Filtering, sorting and pagination all happen in PostgreSQL. The full
-dataset never reaches the browser.
-
-Every analytics endpoint accepts the same filter parameters as the
-transaction list, which is what keeps the charts and the table describing
-the same selection.
-
-### Error contract
-
-Every expected failure returns the same envelope:
+Every expected failure returns the same envelope, so a client has one
+error contract to handle:
 
 ```json
 {
@@ -128,16 +126,106 @@ Every expected failure returns the same envelope:
 }
 ```
 
-Clients branch on `code`, never on `message`, so copy can change without
-breaking logic.
-
 | Status | Code | Meaning |
 | --- | --- | --- |
-| 404 | `TRANSACTION_NOT_FOUND` | No transaction with that id |
-| 404 | `REWARD_NOT_FOUND` | No reward with that id |
-| 409 | `REWARD_UNAVAILABLE` | Reward exists but is withdrawn |
+| 404 | `TRANSACTION_NOT_FOUND` / `REWARD_NOT_FOUND` | No such record |
+| 409 | `REWARD_UNAVAILABLE` | Exists, but withdrawn |
 | 422 | `INSUFFICIENT_BALANCE` | Well-formed, but too few coins |
-| 422 | `VALIDATION_ERROR` | Invalid query or body parameters |
+| 422 | `VALIDATION_ERROR` | Invalid query or body |
+| 503 | `DATABASE_UNAVAILABLE` | Database unreachable |
+
+---
+
+## What the data turned out to be
+
+The supplied dataset is not clean, and handling that is a real part of
+this build. **9,813 of 10,000 rows load.**
+
+Repaired: five different timestamp formats normalised to UTC — including
+epoch milliseconds and `DD/MM/YYYY`, which was identified as day-first
+because the first field reaches 31 — plus 200 missing categories labelled,
+20 amounts arriving as strings, and 25 lowercase statuses.
+
+Rejected, and written to `data/rejected_transactions.json` with a reason
+rather than silently dropped: 148 negative amounts, 38 duplicate ids, and
+one value of 999,999,999.
+
+Reproduce the full report without touching the database:
+
+```bash
+.venv\Scripts\python.exe -m scripts.load_transactions --dry-run
+```
+
+---
+
+## Done
+
+- Transactions table on the full dataset — filter, search, sort, paginate,
+  all server-side
+- Hand-built table: sticky header, sortable columns, keyboard-navigable
+  rows, and loading, empty and error states
+- Hand-built modal with a focus trap, Escape to close, and focus returned
+  to the trigger
+- Both charts, with **two-way** filtering between charts and table
+- Coin balance visible on every page; six-reward catalogue; redeem flow
+  with an optimistic update that rolls back on failure
+- Backend split into routes, services and repositories
+- PostgreSQL schema with generated columns, indexes, and a one-command
+  seed
+- Row-level locking on redemption, verified against concurrent requests
+- Design tokens, dark mode, responsive to 360px
+- Data cleaning with a quarantine file
+
+## Not done
+
+- **No automated tests.** The behaviour was verified by hand and by
+  instrumenting the running app — the concurrency lock with two
+  simultaneous requests, the debounce by counting network calls — but none
+  of that is repeatable by a reviewer. This is the largest gap.
+- **No demo video yet.** A script is written up in
+  [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+- **No authentication.** A single demo user, created by the seed. Every
+  query is already scoped by `user_id`, so adding auth means changing
+  where that id comes from and nothing else.
+- **Category filter is single-select.** The API and data model both accept
+  an array; only the dropdown is limited.
+- **Payment method is not filterable.** The data has four and the API
+  supports it; the brief asked for payment *status*, so it was left out.
+- **No route-level `loading.tsx` or `error.tsx`.** Components handle their
+  own states, but an unhandled route error falls back to Next's default
+  page.
+
+## Known issues
+
+- **187 rows are excluded that arguably should not be.** 148 have negative
+  amounts and are almost certainly refunds — all are `SUCCESS`, across 48
+  merchants and every category — but nothing in the data confirms it, so
+  they were set aside rather than guessed at. A further 38 lose out to a
+  duplicate id. A surrogate primary key plus a signed amount column would
+  take acceptance from 9,813 to 9,999. Reasoning in
+  [DECISIONS.md](DECISIONS.md).
+- **PostgreSQL 17, not 18.** The brief permits 16 or newer; no Docker was
+  available to run 18 locally.
+- **Reward photographs are hotlinked from Unsplash.** With no network they
+  fail, and each card falls back to a drawn illustration — the page still
+  looks finished, but it is not the intended appearance.
+- **A hydration warning appears if you have a form-filler extension.** It
+  is caused by the extension stamping `fdprocessedid` onto form controls
+  before React hydrates, not by this code. It does not appear in a
+  production build or in a browser without extensions.
+
+---
+
+## Documents
+
+| | |
+| --- | --- |
+| [ASSUMPTIONS.md](ASSUMPTIONS.md) | Product calls where the brief was open |
+| [DECISIONS.md](DECISIONS.md) | Technical choices, and why |
+| [AI-USAGE.md](AI-USAGE.md) | Where AI was used and what was verified |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Putting it online |
+| [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | Walkthrough script |
+| [docs/FRONTEND_GUIDE.md](docs/FRONTEND_GUIDE.md) | Frontend architecture |
 
 ---
 
@@ -145,71 +233,52 @@ breaking logic.
 
 ```
 tally/
-├─ data/                     transactions.json goes here
+├─ data/                      transactions.json
 │
 ├─ backend/
-│  ├─ db/schema.sql          the schema, hand-written and annotated
-│  ├─ scripts/seed.py        one-command setup + load
+│  ├─ db/schema.sql           the schema, hand-written and annotated
+│  ├─ scripts/
+│  │  ├─ seed.py              one-command setup and load
+│  │  └─ load_transactions.py the cleaning pipeline
 │  └─ app/
-│     ├─ api/v1/             ROUTES — HTTP only
-│     ├─ services/           BUSINESS LOGIC — raises domain errors
-│     ├─ repositories/       DATA ACCESS — all SQL lives here
-│     ├─ schemas/            Pydantic request/response models
-│     ├─ db/                 engine, session, ORM models
-│     └─ core/               config, domain errors
+│     ├─ api/v1/              ROUTES — HTTP only
+│     ├─ services/            BUSINESS LOGIC — raises domain errors
+│     ├─ repositories/        DATA ACCESS — all SQL
+│     ├─ schemas/             Pydantic request/response models
+│     ├─ db/                  engine, session, ORM models
+│     └─ core/                config, domain errors
 │
-└─ frontend/
-   └─ src/
-      ├─ app/                routes (Next.js App Router)
-      ├─ components/
-      │  ├─ ui/              DESIGN SYSTEM — domain-free, reusable
-      │  ├─ transactions/    feature components
-      │  ├─ analytics/       charts
-      │  ├─ rewards/         catalogue and redemption
-      │  └─ layout/          app shell
-      ├─ styles/tokens.css   every colour, space and size in the app
-      ├─ lib/                formatting, filtering, API client
-      └─ types/
+└─ frontend/src/
+   ├─ app/                    routes
+   ├─ components/
+   │  ├─ ui/                  DESIGN SYSTEM — domain-free
+   │  ├─ transactions/        table, filters, detail
+   │  ├─ analytics/           charts
+   │  ├─ rewards/             catalogue and redemption
+   │  └─ layout/              header, footer
+   ├─ styles/tokens.css       every colour, space and size
+   ├─ lib/                    API client and formatting
+   └─ types/
 ```
 
-The backend's three-way split — `api/`, `services/`, `repositories/` —
-means routes never build SQL and business rules never mention HTTP.
-
-On the frontend, `components/ui/` never imports from a feature folder. The
-dependency arrow points one way: `app/` → `components/transactions/` →
-`components/ui/`.
-
----
-
-## Notes on the frontend
-
-A short guide for anyone new to Next.js is in
-[docs/FRONTEND_GUIDE.md](docs/FRONTEND_GUIDE.md) — routing, server vs.
-client components, the token system, and the CSS techniques used.
-
-[docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) is the walkthrough script for
-the demo video.
-
-**No component stylesheet contains a raw colour.** Verify it:
-
-```bash
-grep -rnE "#[0-9a-fA-F]{3,8}" frontend/src/components/
-```
+`components/ui/` never imports from a feature folder. The dependency arrow
+runs one way: `app/` → `components/transactions/` → `components/ui/`.
 
 ---
 
 ## Useful commands
 
-Type-check the frontend without building:
+Type-check the frontend:
 
 ```bash
 npx tsc --noEmit
 ```
 
-Production build:
+Confirm no component stylesheet contains a raw colour — this returns
+nothing:
 
 ```bash
-npm run build
+grep -rnE "#[0-9a-fA-F]{3,8}" frontend/src/components/
 ```
 
 Re-seed from scratch:
