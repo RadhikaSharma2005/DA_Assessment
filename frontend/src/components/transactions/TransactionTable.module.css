@@ -16,7 +16,7 @@
 }
 
 .merchantName {
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
   color: var(--text-primary);
   /* Truncate rather than wrap — one long merchant name should not make a
      single row twice the height of its neighbours. */
@@ -40,20 +40,86 @@
   }
 }
 
+/* --- Amount ------------------------------------------------------- */
+
+.amountCell {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.3rem;
+  /* Wide enough for the bar to be readable, narrow enough that the
+     column does not dominate. */
+  min-width: 4.5rem;
+}
+
 .amount {
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-md);
+  color: var(--text-primary);
+  letter-spacing: var(--tracking-tight);
+}
+
+/* Relative magnitude, drawn under the figure.
+   Scaled with transform rather than width: transform is composited, so a
+   page of twenty-five bars costs no layout work. `transform-origin:
+   right` grows it from the figure's edge, matching the right-aligned
+   column. */
+.amountBar {
+  width: 100%;
+  height: 3px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--action-bg) 25%, transparent),
+    var(--action-bg)
+  );
+  transform-origin: right center;
+  opacity: 0.55;
+  transition:
+    transform var(--duration-slow) var(--ease-out),
+    opacity var(--duration-fast) var(--ease-out);
+}
+
+/* The bar strengthens on the hovered row, so the eye can compare the row
+   it is on against its neighbours. */
+.trInteractive:hover .amountBar,
+tr:hover .amountBar {
+  opacity: 0.9;
 }
 
 /* A failed payment was never charged, so showing its amount at full
    strength overstates it. Struck through and dimmed reads as "not taken". */
 .amountFailed {
+  font-weight: var(--weight-medium);
+  font-size: var(--text-md);
   color: var(--text-tertiary);
   text-decoration: line-through;
+  text-decoration-thickness: 1px;
 }
 
+/* --- Coins -------------------------------------------------------- */
+
+/* A tinted chip rather than loose text. It is the only positive number in
+   the row, and a pill separates it from the amount beside it. */
 .coins {
-  font-weight: var(--weight-medium);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0.125rem var(--space-2);
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
   color: var(--coin-fg);
+  background-color: var(--coin-bg);
+}
+
+.coinDot {
+  width: 0.3125rem;
+  height: 0.3125rem;
+  border-radius: var(--radius-full);
+  background-color: currentColor;
+  flex: none;
 }
 
 .noCoins {
