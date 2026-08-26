@@ -57,6 +57,10 @@ Two tools wrote assistant instruction files into the repository:
 None describe this project, so all of them were removed. Prisma itself was
 dropped along with the SQLite plan.
 
+`AGENTS.md` is rewritten by `next dev` on every run, so it is gitignored
+rather than deleted — deleting it only produces the same uncommitted
+change again the next time the dev server starts.
+
 ---
 
 ## Frontend architecture
