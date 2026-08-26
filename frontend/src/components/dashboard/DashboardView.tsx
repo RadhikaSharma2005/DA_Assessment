@@ -4,7 +4,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
 
 import { CategoryChart } from "@/components/analytics/CategoryChart";
-import { ExpandButton } from "@/components/analytics/ExpandButton";
+import { ExpandableChartCard } from "@/components/analytics/ExpandableChartCard";
 import { MonthlyTrendChart } from "@/components/analytics/MonthlyTrendChart";
 import { FilterBar } from "@/components/transactions/FilterBar";
 import { TransactionDetail } from "@/components/transactions/TransactionDetail";
@@ -12,9 +12,6 @@ import { TransactionTable } from "@/components/transactions/TransactionTable";
 import {
   Badge,
   Button,
-  Card,
-  CardBody,
-  CardHeader,
   Modal,
   Pagination,
   StatCard,
@@ -283,71 +280,53 @@ export function DashboardView() {
           Spend analytics
         </h2>
 
-        <Card padding="none">
-          <CardHeader
-            as="h3"
-            title="Spend by category"
-            description="Settled payments only. Click a slice to filter."
-            action={
-              <div className={styles.cardActions}>
-                {selectedCategory ? (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => selectCategory(null)}
-                  >
-                    Clear
-                  </Button>
-                ) : null}
-                <ExpandButton
-                  chartName="Spend by category"
-                  onClick={() => setExpandedChart("category")}
-                />
-              </div>
-            }
+        <ExpandableChartCard
+          title="Spend by category"
+          description="Settled payments only. Click a slice to filter, or the card to expand."
+          onExpand={() => setExpandedChart("category")}
+          action={
+            selectedCategory ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => selectCategory(null)}
+              >
+                Clear
+              </Button>
+            ) : null
+          }
+        >
+          <CategoryChart
+            data={categoryData}
+            isLoading={categorySpend.isPending}
+            selectedCategory={selectedCategory}
+            onSelectCategory={selectCategory}
           />
-          <CardBody>
-            <CategoryChart
-              data={categoryData}
-              isLoading={categorySpend.isPending}
-              selectedCategory={selectedCategory}
-              onSelectCategory={selectCategory}
-            />
-          </CardBody>
-        </Card>
+        </ExpandableChartCard>
 
-        <Card padding="none">
-          <CardHeader
-            as="h3"
-            title="Monthly trend"
-            description="Click a bar to filter to that month."
-            action={
-              <div className={styles.cardActions}>
-                {selectedMonth ? (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => selectMonth(null)}
-                  >
-                    Clear
-                  </Button>
-                ) : null}
-                <ExpandButton
-                  chartName="Monthly trend"
-                  onClick={() => setExpandedChart("monthly")}
-                />
-              </div>
-            }
+        <ExpandableChartCard
+          title="Monthly trend"
+          description="Click a bar to filter to that month, or the card to expand."
+          onExpand={() => setExpandedChart("monthly")}
+          action={
+            selectedMonth ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => selectMonth(null)}
+              >
+                Clear
+              </Button>
+            ) : null
+          }
+        >
+          <MonthlyTrendChart
+            data={monthData}
+            isLoading={monthlySpend.isPending}
+            selectedMonth={selectedMonth}
+            onSelectMonth={selectMonth}
           />
-          <CardBody>
-            <MonthlyTrendChart
-              data={monthData}
-              isLoading={monthlySpend.isPending}
-              selectedMonth={selectedMonth}
-              onSelectMonth={selectMonth}
-            />
-          </CardBody>
-        </Card>
+        </ExpandableChartCard>
       </section>
 
       {/* --- Transactions --- */}

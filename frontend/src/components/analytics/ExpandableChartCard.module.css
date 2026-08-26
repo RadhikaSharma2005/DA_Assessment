@@ -1,0 +1,73 @@
+.card {
+  /* Signals the surface is clickable. The chart and legend reset this to
+     `default`/`pointer` as appropriate through their own rules. */
+  cursor: pointer;
+  transition:
+    border-color var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out);
+}
+
+.card:hover {
+  border-color: var(--border-default);
+  box-shadow: var(--shadow-card-hover);
+}
+
+/* The expand icon is hidden until the card is hovered or the title takes
+   keyboard focus. Always-visible chrome on a chart competes with the data;
+   revealing it on approach keeps the card quiet at rest while still making
+   the affordance discoverable. */
+.icon {
+  opacity: 0;
+  transform: translateX(-2px);
+  transition:
+    opacity var(--duration-base) var(--ease-out),
+    transform var(--duration-base) var(--ease-out);
+}
+
+.card:hover .icon,
+.titleButton:focus-visible .icon {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.titleButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  /* Inherits the CardHeader title's type; this is a heading that happens
+     to be actionable, not a button that happens to contain a heading. */
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  text-align: left;
+  border-radius: var(--radius-sm);
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.card:hover .titleButton {
+  color: var(--text-brand);
+}
+
+@media (hover: none) {
+  /* No hover on touch, so the icon would never appear. Show it always. */
+  .icon {
+    opacity: 1;
+    transform: none;
+  }
+
+  .card:hover {
+    border-color: var(--border-subtle);
+    box-shadow: var(--shadow-card);
+  }
+
+  .card:hover .titleButton {
+    color: inherit;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon {
+    transition: none;
+    transform: none;
+  }
+}
