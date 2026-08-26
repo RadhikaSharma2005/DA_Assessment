@@ -186,8 +186,6 @@ A short guide for anyone new to Next.js is in
 [docs/FRONTEND_GUIDE.md](docs/FRONTEND_GUIDE.md) — routing, server vs.
 client components, the token system, and the CSS techniques used.
 
-`/design-system` is a live catalogue of every component in every state.
-
 **No component stylesheet contains a raw colour.** Verify it:
 
 ```bash

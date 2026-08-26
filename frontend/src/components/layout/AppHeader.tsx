@@ -12,7 +12,6 @@ import styles from "./AppHeader.module.css";
 const NAV = [
   { href: "/", label: "Dashboard" },
   { href: "/rewards", label: "Rewards" },
-  { href: "/design-system", label: "Design system" },
 ];
 
 export function AppHeader() {
