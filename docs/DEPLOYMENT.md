@@ -26,8 +26,6 @@ git remote add origin https://github.com/YOUR_USERNAME/tally.git
 git push -u origin main
 ```
 
-If you are on the `setup/monorepo-scaffold` branch, merge to `main` first
-— the hosts default to it.
 
 ---
 
@@ -105,6 +103,12 @@ a broken app, so:
 | `NEXT_PUBLIC_API_URL` | `https://tally-api-xxxx.onrender.com/api/v1` |
 
 Note the `/api/v1` — the client appends paths to it directly.
+
+**This value is baked in at build time, not read at runtime.** Every route
+in this app prerenders to static output, so `NEXT_PUBLIC_API_URL` is
+substituted into the bundle during `next build`. Changing it later and
+saving is not enough — you have to redeploy for the new value to reach the
+browser. Set it before the first deploy and this never comes up.
 
 5. Deploy. You get `https://tally-xxxx.vercel.app`
 
