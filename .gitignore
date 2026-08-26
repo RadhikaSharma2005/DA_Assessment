@@ -24,6 +24,8 @@ coverage/
 .env
 .env.*
 !.env.example
+# Non-secret production build values, deliberately version-controlled.
+!frontend/.env.production
 
 # --- Python ---
 .venv/
