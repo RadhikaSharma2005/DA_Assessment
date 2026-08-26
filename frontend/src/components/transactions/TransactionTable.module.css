@@ -42,49 +42,11 @@
 
 /* --- Amount ------------------------------------------------------- */
 
-.amountCell {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.3rem;
-  /* Wide enough for the bar to be readable, narrow enough that the
-     column does not dominate. */
-  min-width: 4.5rem;
-}
-
 .amount {
   font-weight: var(--weight-semibold);
   font-size: var(--text-md);
   color: var(--text-primary);
   letter-spacing: var(--tracking-tight);
-}
-
-/* Relative magnitude, drawn under the figure.
-   Scaled with transform rather than width: transform is composited, so a
-   page of twenty-five bars costs no layout work. `transform-origin:
-   right` grows it from the figure's edge, matching the right-aligned
-   column. */
-.amountBar {
-  width: 100%;
-  height: 3px;
-  border-radius: var(--radius-full);
-  background: linear-gradient(
-    90deg,
-    color-mix(in oklab, var(--action-bg) 25%, transparent),
-    var(--action-bg)
-  );
-  transform-origin: right center;
-  opacity: 0.55;
-  transition:
-    transform var(--duration-slow) var(--ease-out),
-    opacity var(--duration-fast) var(--ease-out);
-}
-
-/* The bar strengthens on the hovered row, so the eye can compare the row
-   it is on against its neighbours. */
-.trInteractive:hover .amountBar,
-tr:hover .amountBar {
-  opacity: 0.9;
 }
 
 /* A failed payment was never charged, so showing its amount at full

@@ -63,24 +63,6 @@ function TransactionTableImpl({
   onSelect,
   selectedId,
 }: TransactionTableProps) {
-  /**
-   * The largest amount on this page, which the magnitude bars are drawn
-   * against.
-   *
-   * Scoped to the page rather than the dataset on purpose: against the
-   * global maximum of Rs 7,42,350 almost every bar would be a sliver, and
-   * the column would carry no information. Per page, the bars compare the
-   * rows actually being read.
-   */
-  const pageMax = useMemo(
-    () =>
-      transactions.reduce(
-        (max, row) => Math.max(max, Number(row.amount)),
-        0,
-      ),
-    [transactions],
-  );
-
   const columns = useMemo<Column<Transaction>[]>(
     () => [
       {
@@ -163,37 +145,18 @@ function TransactionTableImpl({
         isNumeric: true,
         sortable: true,
         width: "7.5rem",
-        cell: (row) => {
-          const share = pageMax > 0 ? Number(row.amount) / pageMax : 0;
-          // A floor of 4%, because a true share can be as low as 0.005 —
-          // a third of a pixel, which reads as missing data rather than
-          // as a small value. Both are visually "tiny" at this size, and
-          // showing nothing is the more misleading of the two.
-          const barScale = share > 0 ? Math.max(share, 0.04) : 0;
-
-          return (
-            <span className={styles.amountCell}>
-              <span
-                className={
-                  row.status === "FAILED" ? styles.amountFailed : styles.amount
-                }
-              >
-                {formatRupees(row.amount)}
-              </span>
-              {/* Relative magnitude, drawn under the figure. Decorative —
-                  the number above it is the actual value — so it is
-                  hidden from assistive technology. */}
-              <span
-                className={styles.amountBar}
-                aria-hidden="true"
-                style={{ transform: `scaleX(${barScale})` }}
-              />
-            </span>
-          );
-        },
+        cell: (row) => (
+          <span
+            className={
+              row.status === "FAILED" ? styles.amountFailed : styles.amount
+            }
+          >
+            {formatRupees(row.amount)}
+          </span>
+        ),
       },
     ],
-    [pageMax],
+    [],
   );
 
   return (
