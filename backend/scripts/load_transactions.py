@@ -43,7 +43,9 @@ from app.db.models import Transaction, User
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 REPO_ROOT = BACKEND_DIR.parent
 
-DEFAULT_SOURCE = Path.home() / "Downloads" / "transactions_DA.json"
+# The dataset ships in the repository, so a fresh clone can run this with
+# no arguments. --source overrides it for a file kept elsewhere.
+DEFAULT_SOURCE = REPO_ROOT / "data" / "transactions.json"
 QUARANTINE_PATH = REPO_ROOT / "data" / "rejected_transactions.json"
 
 BATCH_SIZE = 1_000

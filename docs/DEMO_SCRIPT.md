@@ -211,13 +211,3 @@ Those four are the highest-scoring things you built.
   then only once, with what you'd do about it.
 - **Don't demo anything you haven't just tested.** If a server is cold or
   a filter is stuck, you'll be debugging on camera.
-
----
-
-## Note on the port
-
-If the API is still on **8001** from development, either restart it on
-8000 before recording, or accept that `/docs` will be at
-`localhost:8001/docs` in the video. Reboot clears the stuck 8000 socket;
-afterwards, delete the `NEXT_PUBLIC_API_URL` line from
-`frontend/.env.local` so the default applies again.
