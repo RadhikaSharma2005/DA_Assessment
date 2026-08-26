@@ -27,6 +27,8 @@ export interface MonthDatum {
 
 export interface MonthlyTrendChartProps {
   data: MonthDatum[];
+  /** `expanded` gives the bars more height in the focused view. */
+  variant?: "compact" | "expanded";
   /** YYYY-MM of the filtered month, or null. */
   selectedMonth: string | null;
   onSelectMonth: (month: string | null) => void;
@@ -45,6 +47,7 @@ export interface MonthlyTrendChartProps {
  */
 function MonthlyTrendChartImpl({
   data,
+  variant = "compact",
   selectedMonth,
   onSelectMonth,
   isLoading = false,
@@ -60,7 +63,10 @@ function MonthlyTrendChartImpl({
     // means it can miss the layout pass entirely and latch onto 0x0, which
     // renders a silently blank chart. Mounting once and overlaying the
     // other states keeps its box stable for its whole life.
-    <div className={styles.root}>
+    <div
+      className={styles.root}
+      data-variant={variant === "expanded" ? "expanded" : undefined}
+    >
       {isLoading ? (
         <div className={styles.overlay} aria-hidden="true">
           <div className={styles.placeholderBar} />

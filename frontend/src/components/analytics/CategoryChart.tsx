@@ -27,6 +27,12 @@ export interface CategoryDatum {
 
 export interface CategoryChartProps {
   data: CategoryDatum[];
+  /**
+   * `compact` fits the dashboard card. `expanded` is the focused view: a
+   * larger donut and a legend carrying transaction counts as well as
+   * totals, which there is no room for at card size.
+   */
+  variant?: "compact" | "expanded";
   /** Currently filtered category, highlighted and toggled off on re-click. */
   selectedCategory: string | null;
   onSelectCategory: (category: string | null) => void;
@@ -48,10 +54,12 @@ export interface CategoryChartProps {
  */
 function CategoryChartImpl({
   data,
+  variant = "compact",
   selectedCategory,
   onSelectCategory,
   isLoading = false,
 }: CategoryChartProps) {
+  const isExpanded = variant === "expanded";
   const total = data.reduce((sum, d) => sum + d.total, 0);
 
   if (isLoading) {
@@ -67,7 +75,7 @@ function CategoryChartImpl({
   }
 
   return (
-    <div className={styles.root}>
+    <div className={clsx(styles.root, isExpanded && styles.expanded)}>
       <div className={styles.chartWrap}>
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
@@ -155,6 +163,11 @@ function CategoryChartImpl({
                 <span className={styles.legendValue}>
                   {formatRupees(entry.total)}
                 </span>
+                {isExpanded ? (
+                  <span className={styles.legendCount}>
+                    {entry.count} txns
+                  </span>
+                ) : null}
                 <span className={styles.legendShare}>
                   {Math.round(entry.share * 100)}%
                 </span>

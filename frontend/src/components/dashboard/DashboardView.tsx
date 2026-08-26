@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
 
 import { CategoryChart } from "@/components/analytics/CategoryChart";
+import { ExpandButton } from "@/components/analytics/ExpandButton";
 import { MonthlyTrendChart } from "@/components/analytics/MonthlyTrendChart";
 import { FilterBar } from "@/components/transactions/FilterBar";
 import { TransactionDetail } from "@/components/transactions/TransactionDetail";
@@ -71,6 +72,18 @@ export function DashboardView() {
   });
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Transaction | null>(null);
+
+  /**
+   * Which chart is open in the focused view, if any.
+   *
+   * Only the presentation changes — the expanded chart reads the same
+   * filter state and writes back through the same callbacks, so filtering
+   * from inside it updates the dashboard behind it. Closing reveals a view
+   * that is already in step; there is nothing to apply or discard.
+   */
+  const [expandedChart, setExpandedChart] = useState<
+    "category" | "monthly" | null
+  >(null);
 
   /**
    * Everything below is derived from these three pieces of state and sent
@@ -276,15 +289,21 @@ export function DashboardView() {
             title="Spend by category"
             description="Settled payments only. Click a slice to filter."
             action={
-              selectedCategory ? (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => selectCategory(null)}
-                >
-                  Clear
-                </Button>
-              ) : null
+              <div className={styles.cardActions}>
+                {selectedCategory ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => selectCategory(null)}
+                  >
+                    Clear
+                  </Button>
+                ) : null}
+                <ExpandButton
+                  chartName="Spend by category"
+                  onClick={() => setExpandedChart("category")}
+                />
+              </div>
             }
           />
           <CardBody>
@@ -303,15 +322,21 @@ export function DashboardView() {
             title="Monthly trend"
             description="Click a bar to filter to that month."
             action={
-              selectedMonth ? (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => selectMonth(null)}
-                >
-                  Clear
-                </Button>
-              ) : null
+              <div className={styles.cardActions}>
+                {selectedMonth ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => selectMonth(null)}
+                  >
+                    Clear
+                  </Button>
+                ) : null}
+                <ExpandButton
+                  chartName="Monthly trend"
+                  onClick={() => setExpandedChart("monthly")}
+                />
+              </div>
             }
           />
           <CardBody>
@@ -359,6 +384,61 @@ export function DashboardView() {
           />
         ) : null}
       </section>
+
+      {/* Focused chart view. Reuses the same chart components at their
+          expanded variant and the same filter callbacks, so it is a change
+          of scale rather than a second implementation. */}
+      <Modal
+        isOpen={expandedChart !== null}
+        onClose={() => setExpandedChart(null)}
+        size="xl"
+        title={
+          expandedChart === "monthly" ? "Monthly trend" : "Spend by category"
+        }
+        description={
+          expandedChart === "monthly"
+            ? "Click a bar to filter the dashboard to that month."
+            : "Click a slice or a row to filter the dashboard to that category."
+        }
+        footer={
+          <>
+            <p className={styles.focusMeta}>
+              {formatCount(meta?.totalItems ?? 0)} transactions in view
+            </p>
+            {expandedChart === "category" && selectedCategory ? (
+              <Button variant="secondary" onClick={() => selectCategory(null)}>
+                Clear filter
+              </Button>
+            ) : null}
+            {expandedChart === "monthly" && selectedMonth ? (
+              <Button variant="secondary" onClick={() => selectMonth(null)}>
+                Clear filter
+              </Button>
+            ) : null}
+            <Button onClick={() => setExpandedChart(null)}>Done</Button>
+          </>
+        }
+      >
+        {expandedChart === "category" ? (
+          <CategoryChart
+            data={categoryData}
+            variant="expanded"
+            isLoading={categorySpend.isPending}
+            selectedCategory={selectedCategory}
+            onSelectCategory={selectCategory}
+          />
+        ) : null}
+
+        {expandedChart === "monthly" ? (
+          <MonthlyTrendChart
+            data={monthData}
+            variant="expanded"
+            isLoading={monthlySpend.isPending}
+            selectedMonth={selectedMonth}
+            onSelectMonth={selectMonth}
+          />
+        ) : null}
+      </Modal>
 
       <Modal
         isOpen={selected !== null}

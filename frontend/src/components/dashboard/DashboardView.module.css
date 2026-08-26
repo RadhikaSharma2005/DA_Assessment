@@ -108,3 +108,18 @@
     transition: none;
   }
 }
+
+/* Clear and Expand sit together in the card header's action slot. */
+.cardActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* Pushed left so the buttons stay grouped on the right of the footer. */
+.focusMeta {
+  margin-right: auto;
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}

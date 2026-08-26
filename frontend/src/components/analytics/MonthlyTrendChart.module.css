@@ -7,6 +7,11 @@
   min-width: 0;
 }
 
+/* Taller in the focused view, where there is room for it. */
+.root[data-variant="expanded"] {
+  height: 26rem;
+}
+
 .bar {
   cursor: pointer;
 }

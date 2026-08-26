@@ -22,7 +22,7 @@ export interface ModalProps {
   children: React.ReactNode;
   /** Right-aligned action row pinned to the bottom. */
   footer?: React.ReactNode;
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl";
   /**
    * Set false during an in-flight operation the user must not interrupt,
    * such as a redemption that has already been sent to the server.

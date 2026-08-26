@@ -45,6 +45,13 @@
   max-width: 48rem;
 }
 
+/* For content that needs room to breathe — an expanded chart, a wide
+   breakdown. Capped against the viewport so it never runs off a laptop
+   screen. */
+.xl {
+  max-width: min(72rem, 92vw);
+}
+
 .header {
   display: flex;
   align-items: flex-start;
