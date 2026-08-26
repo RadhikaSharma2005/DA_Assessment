@@ -9,50 +9,77 @@
   background-color: var(--bg-surface-sunken);
 }
 
+/* The drawn fallback. Sits under the photo and shows through while it
+   loads, so the band is never blank and never flashes white. */
 .scene {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.photo {
+  object-fit: cover;
+  /* Fades in over the drawing rather than replacing it abruptly. */
+  animation: photoIn var(--duration-slow) var(--ease-out);
   transition: transform var(--duration-slow) var(--ease-out);
 }
 
-/* A slow push in on hover. The scene is cropped by the band, so scaling
-   reveals more of the composition rather than distorting it — the card
-   feels like it is inviting the click. */
-:global(article:hover) .scene {
+@keyframes photoIn {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A slow push in on hover. The photo is cropped by the band, so scaling
+   reveals more of the frame rather than distorting it — the card feels
+   like it is inviting the click. */
+:global(article:hover) .photo {
   transform: scale(1.06);
 }
 
 /* A withdrawn reward recedes: the colour drains and the artwork dims, so
    it reads as unavailable before you reach its button. */
-.art[data-muted] .scene {
-  filter: grayscale(0.85);
-  opacity: 0.55;
+.art[data-muted] .scene,
+.art[data-muted] .photo {
+  filter: grayscale(0.9);
+  opacity: 0.5;
 }
 
 /* Softens the join between the artwork and the card body, so the band
    sits in the card rather than on it. */
+/* Photographs come from different photographers with different tones.
+   A shared scrim across the lower half pulls them into one family and
+   softens the join into the card body. Above the image, below nothing —
+   the band has no content of its own. */
 .art::after {
   content: "";
   position: absolute;
-  inset: auto 0 0;
-  height: 2.5rem;
-  background: linear-gradient(180deg, transparent, rgb(0 0 0 / 0.28));
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    rgb(0 0 0 / 0.05) 0%,
+    transparent 45%,
+    rgb(0 0 0 / 0.35) 100%
+  );
   pointer-events: none;
 }
 
 @media (hover: none) {
-  :global(article:hover) .scene {
+  :global(article:hover) .photo {
     transform: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scene {
+  .photo {
     transition: none;
+    animation: none;
   }
 
-  :global(article:hover) .scene {
+  :global(article:hover) .photo {
     transform: none;
   }
 }

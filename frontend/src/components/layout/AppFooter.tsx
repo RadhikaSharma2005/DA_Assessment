@@ -26,7 +26,7 @@ export function AppFooter() {
 
         <p className={styles.meta}>
           Figures are computed from your transaction history and refresh as
-          payments settle.
+          payments settle. Reward imagery from Unsplash.
         </p>
       </div>
     </footer>

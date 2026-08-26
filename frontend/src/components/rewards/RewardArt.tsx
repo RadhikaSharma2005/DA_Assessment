@@ -1,19 +1,31 @@
+"use client";
+
+import Image from "next/image";
+import { useState } from "react";
+
 import styles from "./RewardArt.module.css";
 
 /**
  * Full-bleed artwork for a reward card.
  *
- * Illustrated rather than photographed. A photo needs an external host,
- * which breaks the app offline and carries a licence, and stock imagery
- * reads as placeholder. These are drawn scenes — a saturated gradient
- * ground with layered, filled shapes and highlights — sized to fill the
- * card's whole header rather than sitting in it as an icon.
+ * A photograph, with a drawn scene behind it as a fallback.
  *
- * Colours are literal here rather than tokens. Each scene is a composition
- * whose parts relate to each other — a highlight has to be lighter than
- * the shape it sits on — and routing that through semantic tokens would
- * break the relationship the moment a token changed. The band is its own
- * colour world; everything around it uses tokens as normal.
+ * The photo is hotlinked from Unsplash's CDN rather than bundled, so the
+ * repository stays small and no image is redistributed. The cost is a
+ * dependency on a third party: if the host is unreachable — a reviewer
+ * offline, a blocked network, a changed URL — every card would show a
+ * broken image.
+ *
+ * So the illustration stays. If the photo fails to load, `onError` swaps
+ * to the drawn scene for that card and the page still looks finished.
+ * Neither approach alone was right: the photo carries the appeal, the
+ * drawing carries the guarantee.
+ *
+ * Scene colours are literal hex rather than tokens. A scene is a
+ * composition whose parts relate to each other — a highlight has to stay
+ * lighter than the shape beneath it — and routing that through semantic
+ * tokens would break the relationship the moment a token moved. The band
+ * is its own colour world; everything around it uses tokens as normal.
  */
 
 export type RewardArtKind =
@@ -52,10 +64,26 @@ export function artKindFor(reward: {
 }
 
 interface Scene {
-  /** The two ends of the background gradient. */
+  /** The two ends of the fallback gradient. */
   from: string;
   to: string;
   body: React.ReactNode;
+  /** Unsplash photo id. */
+  photo: string;
+  /** Describes the photo, for the fallback's benefit and for search. */
+  alt: string;
+}
+
+/**
+ * Unsplash's CDN resizes and re-encodes on demand, so the browser is sent
+ * a 600px-wide image rather than the original multi-megabyte file.
+ *
+ * `auto=format` serves AVIF or WebP where the browser accepts it, `fit=crop`
+ * keeps the subject centred at our aspect ratio, and `q=70` is the point
+ * where further compression starts to show.
+ */
+function photoUrl(id: string): string {
+  return `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=600&q=70`;
 }
 
 /**
@@ -66,6 +94,8 @@ const SCENES: Record<RewardArtKind, Scene> = {
   coffee: {
     from: "#c98a4b",
     to: "#6b3f1d",
+    photo: "1511920170033-f8396924c348",
+    alt: "A cup of coffee on a wooden table",
     body: (
       <>
         {/* Light pooling behind the cup. */}
@@ -92,6 +122,8 @@ const SCENES: Record<RewardArtKind, Scene> = {
   food: {
     from: "#f4794a",
     to: "#a8232b",
+    photo: "1585937421612-70a008356fbe",
+    alt: "A spread of Indian dishes",
     body: (
       <>
         <ellipse cx="100" cy="120" rx="82" ry="36" fill="#fff" opacity="0.1" />
@@ -116,6 +148,8 @@ const SCENES: Record<RewardArtKind, Scene> = {
   streaming: {
     from: "#7d5bf0",
     to: "#221046",
+    photo: "1578849278619-e73505e9610f",
+    alt: "Popcorn in front of a lit screen",
     body: (
       <>
         {/* Glow behind the screen. */}
@@ -138,6 +172,8 @@ const SCENES: Record<RewardArtKind, Scene> = {
   cashback: {
     from: "#34c98a",
     to: "#0c5c48",
+    photo: "1565371767810-ef913a6c8315",
+    alt: "Indian rupee notes",
     body: (
       <>
         <ellipse cx="100" cy="120" rx="80" ry="34" fill="#fff" opacity="0.1" />
@@ -165,6 +201,8 @@ const SCENES: Record<RewardArtKind, Scene> = {
   shopping: {
     from: "#4f8bf0",
     to: "#1e2a78",
+    photo: "1483985988355-763728e1935b",
+    alt: "Shopping bags being carried",
     body: (
       <>
         <ellipse cx="100" cy="120" rx="80" ry="34" fill="#fff" opacity="0.1" />
@@ -186,6 +224,8 @@ const SCENES: Record<RewardArtKind, Scene> = {
   travel: {
     from: "#63b8f5",
     to: "#f0996a",
+    photo: "1543797414-a0c3ad076f7c",
+    alt: "An aircraft wing above the clouds",
     body: (
       <>
         {/* Low sun. */}
@@ -217,6 +257,10 @@ const SCENES: Record<RewardArtKind, Scene> = {
   gift: {
     from: "#f07ab0",
     to: "#5b2a7a",
+    // No photograph: this is the catch-all for a reward whose subject
+    // is unknown, so a generic stock image would say less than the box.
+    photo: "",
+    alt: "A wrapped gift",
     body: (
       <>
         <ellipse cx="100" cy="120" rx="80" ry="34" fill="#fff" opacity="0.1" />
@@ -237,26 +281,44 @@ export interface RewardArtProps {
   kind: RewardArtKind;
   /** Dimmed along with the rest of a withdrawn card. */
   muted?: boolean;
+  /**
+   * Loads the photo eagerly instead of lazily.
+   *
+   * Set for the cards in the first row. They are the page's main content
+   * and are on screen at load, so deferring them only produces a visible
+   * pop-in. Everything below the fold stays lazy, which is the point of
+   * the default.
+   */
+  priority?: boolean;
 }
 
-export function RewardArt({ kind, muted = false }: RewardArtProps) {
+export function RewardArt({
+  kind,
+  muted = false,
+  priority = false,
+}: RewardArtProps) {
   const scene = SCENES[kind];
-  // Unique per scene: two gradients with the same id on one page would
-  // make every card render the first one's colours.
+  const [photoFailed, setPhotoFailed] = useState(false);
+  const showPhoto = scene.photo !== "" && !photoFailed;
+
+  // Unique per scene: two gradients sharing an id on one page would make
+  // every card render the first one's colours.
   const gradientId = `reward-art-${kind}`;
 
   return (
     <div
-      // Decorative: the reward's name and description say what it is.
+      // Decorative: the reward's name and description already say what it
+      // is, so a screen reader should not hear it twice.
       aria-hidden="true"
       className={styles.art}
       data-muted={muted || undefined}
     >
+      {/* The drawing sits underneath, always rendered. It shows through
+          while the photo is still loading and remains if it never
+          arrives — so the band is never empty and never flashes. */}
       <svg
         className={styles.scene}
         viewBox="0 0 200 120"
-        // The scene is a composition, not an icon — it should fill the
-        // band and be cropped by it rather than letterboxed inside it.
         preserveAspectRatio="xMidYMid slice"
         focusable="false"
       >
@@ -270,6 +332,20 @@ export function RewardArt({ kind, muted = false }: RewardArtProps) {
         <rect width="200" height="120" fill={`url(#${gradientId})`} />
         {scene.body}
       </svg>
+
+      {showPhoto ? (
+        <Image
+          src={photoUrl(scene.photo)}
+          alt={scene.alt}
+          fill
+          className={styles.photo}
+          // The card is at most ~380px wide and never full-bleed on
+          // desktop; telling Next this avoids requesting a 1920px asset.
+          sizes="(max-width: 560px) 100vw, 380px"
+          priority={priority}
+          onError={() => setPhotoFailed(true)}
+        />
+      ) : null}
     </div>
   );
 }

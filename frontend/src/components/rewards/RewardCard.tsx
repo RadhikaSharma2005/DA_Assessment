@@ -14,6 +14,8 @@ export interface RewardCardProps {
   onRedeem: (reward: Reward) => void;
   /** Blocks every card while another redemption is in flight. */
   disabled?: boolean;
+  /** True for the first row, whose images are on screen at load. */
+  priority?: boolean;
 }
 
 export function RewardCard({
@@ -21,6 +23,7 @@ export function RewardCard({
   balance,
   onRedeem,
   disabled = false,
+  priority = false,
 }: RewardCardProps) {
   const canAfford = balance >= reward.costCoins;
   const shortfall = reward.costCoins - balance;
@@ -37,6 +40,7 @@ export function RewardCard({
       <RewardArt
         kind={artKindFor(reward)}
         muted={!reward.isAvailable}
+        priority={priority}
       />
 
       <div className={styles.body}>

@@ -173,13 +173,16 @@ export function RewardsView() {
           </p>
         ) : (
           <ul className={styles.grid}>
-            {catalogue.map((reward) => (
+            {catalogue.map((reward, index) => (
               <li key={reward.id} className={styles.gridItem}>
                 <RewardCard
                   reward={reward}
                   balance={balance}
                   onRedeem={openConfirm}
                   disabled={phase === "submitting"}
+                  // The grid is at most three across, so the first three
+                  // are the row that is on screen when the page loads.
+                  priority={index < 3}
                 />
               </li>
             ))}
