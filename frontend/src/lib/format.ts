@@ -43,6 +43,19 @@ const dateTimeFull = new Intl.DateTimeFormat("en-IN", {
   minute: "2-digit",
 });
 
+/**
+ * Indian compact notation: 6,19,01,381 becomes "6.2Cr".
+ *
+ * `en-IN` compacts to thousands, lakh and crore rather than K/M/B, which
+ * is what a rupee figure should read as.
+ */
+const rupeesShort = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
 const monthLabel = new Intl.DateTimeFormat("en-IN", {
   month: "short",
   year: "2-digit",
@@ -60,6 +73,17 @@ export function formatRupees(value: string | number): string {
 /** "₹912.62" — for detail views, where the exact figure matters. */
 export function formatRupeesExact(value: string | number): string {
   return rupeesExact.format(toNumber(value));
+}
+
+/**
+ * "₹6.2Cr" — for tight spaces such as the donut's hole, where the full
+ * figure would spill across the ring and stop being readable at all.
+ *
+ * Only for display in constrained places. Anywhere with room shows the
+ * full number.
+ */
+export function formatRupeesShort(value: string | number): string {
+  return rupeesShort.format(toNumber(value));
 }
 
 /** "03 Oct" */

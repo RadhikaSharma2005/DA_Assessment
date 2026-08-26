@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import { memo } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
 
-import { formatRupees } from "@/lib/format";
+import { formatRupees, formatRupeesShort } from "@/lib/format";
 import styles from "./CategoryChart.module.css";
 
 /**
@@ -127,8 +127,12 @@ function CategoryChartImpl({
           <span className={styles.centreLabel}>
             {selectedCategory ?? "Total"}
           </span>
+          {/* Compact notation here specifically. The hole is 62% of the
+              donut's width — about 129px at card size — and a full figure
+              like ₹6,19,01,381 is 140px, so it spills across the ring.
+              The legend beside it carries every exact value. */}
           <span className={styles.centreValue}>
-            {formatRupees(
+            {formatRupeesShort(
               selectedCategory
                 ? (data.find((d) => d.category === selectedCategory)?.total ?? 0)
                 : total,

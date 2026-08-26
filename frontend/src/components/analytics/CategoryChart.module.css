@@ -34,7 +34,16 @@
 
 .centre {
   position: absolute;
+  /* Confined to the donut's hole, not the whole square.
+     `innerRadius` is 62% of the outer radius, so the hole's diameter is
+     0.62 x the donut size. Sizing the box to it — rather than insetting
+     the full square with padding — means the text physically cannot
+     cross the ring however long the figure is. `inset: 0` with `margin:
+     auto` centres a fixed-size absolute box. */
   inset: 0;
+  margin: auto;
+  width: calc(var(--donut-size) * 0.62);
+  height: calc(var(--donut-size) * 0.62);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -43,10 +52,11 @@
   /* Clicks must reach the slices underneath. */
   pointer-events: none;
   text-align: center;
-  padding: 0 var(--space-6);
 }
 
 .centreLabel {
+  /* A long category name must truncate rather than widen the box. */
+  max-width: 100%;
   font-size: var(--text-2xs);
   font-weight: var(--weight-medium);
   letter-spacing: var(--tracking-wide);
@@ -61,11 +71,15 @@
 .centreValue {
   font-family: var(--font-numeric);
   font-variant-numeric: tabular-nums;
-  font-size: var(--text-xl);
+  /* Scales with the donut rather than being fixed, so the compact and
+     expanded variants both fill their hole proportionally. Clamped so it
+     never becomes illegible or cartoonish. */
+  font-size: clamp(0.875rem, calc(var(--donut-size) * 0.105), 1.75rem);
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-tight);
   line-height: var(--leading-tight);
   color: var(--text-primary);
+  max-width: 100%;
 }
 
 /* --- Legend ------------------------------------------------------- */
@@ -139,10 +153,6 @@
   text-align: right;
   color: var(--text-tertiary);
   font-size: var(--text-xs);
-}
-
-.expanded .centreValue {
-  font-size: var(--text-3xl);
 }
 
 .expanded .swatch {
