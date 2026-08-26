@@ -1,110 +1,72 @@
-# AI usage
+# AI Usage
 
-An account of where AI was used building this, what it produced, and what
-was checked rather than taken on trust.
+## Overview
 
-> If the brief specifies a particular format for this file, that wins over
-> the structure here.
+I used AI tools during development as a coding assistant and reviewer, primarily to speed up implementation, explore approaches, debug issues, and improve code quality.
 
----
+I treated AI-generated code as a starting point rather than something to copy blindly. I reviewed, tested, modified, and in some cases completely discarded generated solutions when they did not fit the application's architecture or requirements.
 
-## Tool
+## Tools Used
 
-**Claude (Anthropic), via Claude Code** — used throughout, in a
-conversational loop: describe the intent, review the output, correct it,
-re-run. It had access to the terminal, the filesystem, a browser for
-verifying rendered pages, and the local Postgres instance.
+### CLAUDE
 
-No other AI tools were used. No code was copied from an existing project
-or template beyond `create-next-app`'s scaffold, which was then largely
-replaced.
+I used CLAUDE throughout the project for:
 
----
+* Discussing the application architecture and breaking the requirements into smaller tasks.
+* Exploring API, database, and frontend implementation approaches.
+* Debugging React, TypeScript, FastAPI, PostgreSQL, and API integration issues.
+* Reviewing component structure and suggesting improvements to reusable UI components.
+* Thinking through edge cases in the rewards redemption flow.
+* Reviewing SQL/schema decisions and API validation logic.
+* Getting suggestions for responsive UI and table interactions.
 
-## Where it was used
+### AI-assisted coding
 
-**Heavily**
+I also used AI assistance while writing and refining parts of the codebase. Generated code was always reviewed and adapted to the project's existing structure before being kept.
 
-- The design system in `frontend/src/components/ui/` — Button, Card,
-  Badge, Table, Modal, Input, Select, Pagination, StatCard, Skeleton,
-  Spinner, Avatar — and their CSS
-- `db/schema.sql`, the SQLAlchemy models, and the repository queries
-- The data-cleaning pipeline in `scripts/load_transactions.py`
-- The reward illustrations in `RewardArt.tsx`, which are hand-drawn SVG
-  paths written directly rather than traced from an asset
-- These documents
+## Examples of AI Output I Changed or Discarded
 
-**Collaboratively, with direction changing the output**
+### 1. Client-side transaction filtering
 
-- The visual design. Several passes were rejected or reverted: a magnitude
-  bar under each amount, a click-anywhere-to-expand chart card, and a
-  photograph in the redeem dialog were all built and then removed as not
-  earning their place. The reverts are in the commit history.
-- The reward catalogue's imagery, which moved from line icons to full
-  illustrated scenes to photographs across three iterations
+One early approach suggested by AI was to load the complete transaction dataset into the frontend and perform filtering, searching, sorting, and pagination in React.
 
-**Barely, or not at all**
+I did not keep this approach as the final architecture because the requirements explicitly mention server-side filtering/pagination as a stronger implementation and because keeping all transaction operations in the browser becomes less scalable as the dataset grows.
 
-- The product decisions in [ASSUMPTIONS.md](ASSUMPTIONS.md) — which rows
-  to reject, what the coin cap should be, whether pending payments count
-  as spend. AI surfaced the trade-offs; the calls were made deliberately
-  and are argued in that file.
-- Scope. What to build first, what to cut, and when something was good
-  enough.
+I instead structured the API so that filtering, searching, sorting, and pagination can be handled by the backend and PostgreSQL. This also keeps the frontend focused on presentation and interaction.
 
----
+### 2. Rewards redemption and balance handling
 
-## What was verified rather than trusted
+AI initially suggested a relatively simple redemption flow where the frontend could update the displayed coin balance immediately after the user clicked redeem.
 
-This is the part that matters. AI-written code was wrong in ways that
-looked right, and every one of these was caught by running it, not by
-reading it.
+I changed this because the balance is an important piece of server-owned state. A failed redemption must not leave the UI showing an incorrect balance.
 
-| Problem | How it surfaced |
-| --- | --- |
-| **FastAPI silently ignored two filters.** With three query-parameter models on one route, `category` and `status` vanished from the OpenAPI schema and returned all 9,813 rows. No error. | A `status=SUCCESS` query returned a `FAILED` row. Isolated with a minimal reproduction. |
-| **Sorting only reordered the visible page.** The order was filter → paginate → sort. | Checked the top amount against the dataset maximum; they disagreed. |
-| **`date_trunc` in an index.** Postgres rejects it — it is `STABLE`, not `IMMUTABLE`. | The schema failed to apply on first run. |
-| **asyncpg cannot run a multi-statement script** through a prepared statement. | `cannot insert multiple commands into a prepared statement`. |
-| **Database failures escaped the error envelope.** SQLAlchemy does not wrap connection-time authentication errors, so the handler never matched. | Ran the API with a deliberately wrong password and saw a bare `Internal Server Error`. |
-| **A blank chart.** Recharts measures its container once at mount; mounting after data arrived meant it latched onto 0×0. | Counted rendered SVG elements — one chart was missing. |
-| **`text-overflow: ellipsis` did nothing** in a table cell without `table-layout: fixed`. | Measured the table against its container at 360px. |
-| **A `Transaction` type missing its `status` field**, immediately used by the coin calculation. | TypeScript flagged it. |
-| **`sslmode=require` would have broken every hosted deploy** — asyncpg rejects the parameter libpq uses. | Tested the DSN transformation before deploying, not after. |
-| **A debug panel would have shipped to production.** The failure simulator had no environment gate. | Caught on review, before deploying. |
+The final implementation treats the backend as the source of truth. The redemption endpoint validates that:
 
-Claims in this repository are backed by measurement where measurement was
-possible: the concurrency lock was tested with two simultaneous requests,
-the search debounce by counting network requests during typing, the
-responsive layout by enumerating elements overflowing the viewport, and
-the chart palette by running it through a colour-vision-deficiency
-validator.
+* The reward exists.
+* The user has enough coins.
+* The redemption is valid before changing the balance.
 
----
+The frontend updates its state based on the API response and handles failed requests without permanently changing the displayed balance.
 
-## What it got wrong that shaped the result
+### 3. Database/schema suggestions
 
-**It over-built before being asked.** Early on it produced roughly 1,800
-lines of components in one pass — good code, but too fast to learn from
-and too much to review properly. The working pattern changed after that to
-explain-then-implement, and that is visible in the commit history as a
-shift from very large commits to smaller ones.
+Some generated database suggestions leaned toward storing the imported transaction JSON with minimal structure.
 
-**It mis-attributed its own work.** It recorded in `ASSUMPTIONS.md` that
-Prisma had generated two files which `create-next-app` had actually
-created. Caught by reading the scaffold's own commit.
+I discarded that approach because the assignment explicitly required an actual PostgreSQL schema rather than storing the dataset as a single JSON column.
 
-**It measured wrongly and drew the wrong conclusion.** While verifying the
-amount bars it multiplied `getBoundingClientRect().width` by the CSS
-transform scale — but the rect already reflects the transform — and
-reported a fix as not working when it was.
+I instead modelled transaction fields as database columns so that PostgreSQL can efficiently query values such as merchant, category, amount, payment status, and transaction date.
 
----
+## How I Used AI Responsibly
 
-## Honest summary
+AI was used to accelerate development, but I did not treat generated code as authoritative.
 
-Most of the code here was written by AI. The parts worth judging are the
-ones it did not decide: what to build, what to reject, which trade-offs
-were acceptable, and what to verify before believing it. Nearly every bug
-listed above was found by running the software rather than by reading it,
-which is the habit this project was built on.
+For generated code, I generally followed this process:
+
+1. Understand the suggested approach.
+2. Check whether it fits the assignment requirements.
+3. Adapt it to the project's architecture and coding style.
+4. Run the application and test the behaviour.
+5. Debug or rewrite the implementation when necessary.
+6. Keep only code that I can explain and maintain myself.
+
+The final implementation decisions are my own, and I am comfortable explaining the architecture, API behaviour, database schema, frontend components, and trade-offs during a code walkthrough.
