@@ -3,9 +3,8 @@
 A credit-card companion app: see where your money goes, earn reward coins
 on the payments that settle, and spend them.
 
-<!-- Fill these in after deploying. See docs/DEPLOYMENT.md. -->
-**Live:** _not yet deployed_
-**API docs:** _not yet deployed_
+**Live:** https://da-assessment.vercel.app
+**API docs:** https://da-assessment.onrender.com/docs
 
 ---
 
@@ -182,8 +181,9 @@ Reproduce the full report without touching the database:
   instrumenting the running app — the concurrency lock with two
   simultaneous requests, the debounce by counting network calls — but none
   of that is repeatable by a reviewer. This is the largest gap.
-- **No demo video yet.** A script is written up in
-  [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+- **No demo video.** The deployed link stands in for it; a walkthrough
+  script is written up in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) if
+  one is wanted.
 - **No authentication.** A single demo user, created by the seed. Every
   query is already scoped by `user_id`, so adding auth means changing
   where that id comes from and nothing else.
@@ -204,8 +204,11 @@ Reproduce the full report without touching the database:
   duplicate id. A surrogate primary key plus a signed amount column would
   take acceptance from 9,813 to 9,999. Reasoning in
   [DECISIONS.md](DECISIONS.md).
-- **PostgreSQL 17, not 18.** The brief permits 16 or newer; no Docker was
-  available to run 18 locally.
+- **Local development ran on PostgreSQL 17, not 18.** The brief permits 16
+  or newer, and no Docker was available to install 18 on the development
+  machine. The deployed database on Neon is **PostgreSQL 18.6**, so the
+  live system runs the version the brief asks for; only local development
+  differs.
 - **Reward photographs are hotlinked from Unsplash.** With no network they
   fail, and each card falls back to a drawn illustration — the page still
   looks finished, but it is not the intended appearance.
