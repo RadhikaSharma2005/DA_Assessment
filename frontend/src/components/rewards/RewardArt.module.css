@@ -1,54 +1,58 @@
 .art {
   position: relative;
-  display: grid;
-  place-items: center;
-  /* Fixed height rather than an aspect ratio: every card in the grid must
-     have its art band end on the same line, whatever the card's width. */
-  height: 7.5rem;
-  /* Bleeds to the card's edges — the card sets `padding: 0` on itself and
-     pads its own body instead. */
-  border-bottom: 1px solid var(--border-subtle);
-  background-color: var(--bg-surface-sunken);
+  /* Fixed height so every card's art band ends on the same line, whatever
+     the card's width or its description length. */
+  height: 9rem;
   overflow: hidden;
+  /* No border: the artwork is saturated enough to define its own edge, and
+     a rule across it would read as a seam. */
+  background-color: var(--bg-surface-sunken);
 }
 
-.drawing {
-  width: 4.5rem;
-  height: 4.5rem;
-  /* Slightly transparent so the line work sits in the wash rather than on
-     top of it. */
-  opacity: 0.9;
+.scene {
+  display: block;
+  width: 100%;
+  height: 100%;
   transition: transform var(--duration-slow) var(--ease-out);
 }
 
-/* A withdrawn reward's art recedes with the rest of the card. */
-.art[data-muted] .drawing {
-  opacity: 0.4;
+/* A slow push in on hover. The scene is cropped by the band, so scaling
+   reveals more of the composition rather than distorting it — the card
+   feels like it is inviting the click. */
+:global(article:hover) .scene {
+  transform: scale(1.06);
 }
 
-.art[data-muted] {
-  filter: grayscale(0.6);
+/* A withdrawn reward recedes: the colour drains and the artwork dims, so
+   it reads as unavailable before you reach its button. */
+.art[data-muted] .scene {
+  filter: grayscale(0.85);
+  opacity: 0.55;
 }
 
-/* The drawing lifts slightly when the card is hovered. Scoped to a hover
-   on the card, so it responds to the whole surface rather than needing the
-   cursor on the illustration itself. */
-:global(article:hover) .drawing {
-  transform: scale(1.06) translateY(-2px);
+/* Softens the join between the artwork and the card body, so the band
+   sits in the card rather than on it. */
+.art::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2.5rem;
+  background: linear-gradient(180deg, transparent, rgb(0 0 0 / 0.28));
+  pointer-events: none;
 }
 
 @media (hover: none) {
-  :global(article:hover) .drawing {
+  :global(article:hover) .scene {
     transform: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .drawing {
+  .scene {
     transition: none;
   }
 
-  :global(article:hover) .drawing {
+  :global(article:hover) .scene {
     transform: none;
   }
 }
