@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 
 import { DashboardView } from "@/components/dashboard/DashboardView";
-import { MOCK_CATEGORIES, MOCK_TRANSACTIONS } from "@/lib/mock-transactions";
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -10,16 +9,11 @@ export const metadata: Metadata = {
 /**
  * The dashboard route.
  *
- * A server component. It reads the data and hands it to `DashboardView`,
- * which carries "use client" and owns all the interaction. Keeping the
- * route itself on the server means the data fetch moves here — to the API
- * — without restructuring anything.
+ * A server component that renders one client island. The data is fetched
+ * by `DashboardView` rather than here, because every request depends on
+ * filter state the user controls — server-rendering the first page would
+ * only be thrown away on the first interaction.
  */
 export default function DashboardPage() {
-  return (
-    <DashboardView
-      transactions={MOCK_TRANSACTIONS}
-      categories={MOCK_CATEGORIES}
-    />
-  );
+  return <DashboardView />;
 }

@@ -1,9 +1,14 @@
 /**
  * Display formatting.
  *
- * The `Intl` formatters are created once at module scope rather than
- * inside a render. Constructing one is comparatively expensive, and a
- * table redrawing 50 rows would otherwise build 50 of them per paint.
+ * Amounts arrive from the API as strings — Postgres NUMERIC serialised by
+ * Pydantic — so these helpers accept `string | number` and convert only at
+ * the point of display. Converting earlier would reintroduce the float
+ * rounding the NUMERIC column exists to prevent.
+ *
+ * The `Intl` formatters are built once at module scope. Constructing one is
+ * comparatively expensive, and a table drawing 25 rows would otherwise
+ * build 25 per paint.
  */
 
 const rupeesCompact = new Intl.NumberFormat("en-IN", {
@@ -38,17 +43,23 @@ const dateTimeFull = new Intl.DateTimeFormat("en-IN", {
   minute: "2-digit",
 });
 
-/**
- * "₹912" — for dense table cells, where the paise add noise without
- * adding information.
- */
-export function formatRupees(amount: number): string {
-  return rupeesCompact.format(amount);
+const monthLabel = new Intl.DateTimeFormat("en-IN", {
+  month: "short",
+  year: "2-digit",
+});
+
+function toNumber(value: string | number): number {
+  return typeof value === "number" ? value : Number(value);
+}
+
+/** "₹912" — for dense table cells, where paise add noise but no meaning. */
+export function formatRupees(value: string | number): string {
+  return rupeesCompact.format(toNumber(value));
 }
 
 /** "₹912.62" — for detail views, where the exact figure matters. */
-export function formatRupeesExact(amount: number): string {
-  return rupeesExact.format(amount);
+export function formatRupeesExact(value: string | number): string {
+  return rupeesExact.format(toNumber(value));
 }
 
 /** "03 Oct" */
@@ -64,4 +75,20 @@ export function formatDate(iso: string): string {
 /** "03 Oct 2025, 09:03 pm" */
 export function formatDateTime(iso: string): string {
   return dateTimeFull.format(new Date(iso));
+}
+
+/**
+ * "Apr 25" from "2025-04".
+ *
+ * Date.UTC avoids the local-timezone shift that `new Date(y, m)` would
+ * introduce, which can move a month boundary by a day.
+ */
+export function formatMonthLabel(month: string): string {
+  const [year, monthNumber] = month.split("-").map(Number);
+  return monthLabel.format(new Date(Date.UTC(year, monthNumber - 1, 1)));
+}
+
+/** Plain integers with Indian digit grouping: 2,56,385. */
+export function formatCount(value: number): string {
+  return value.toLocaleString("en-IN");
 }

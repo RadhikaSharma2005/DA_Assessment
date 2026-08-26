@@ -3,8 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 
 import { AppHeader } from "@/components/layout/AppHeader";
 import { CoinBalanceProvider } from "@/components/rewards/CoinBalanceProvider";
-import { coinsForTransaction } from "@/lib/coins";
-import { MOCK_TRANSACTIONS } from "@/lib/mock-transactions";
+import { Providers } from "./providers";
 import "./globals.css";
 import styles from "./layout.module.css";
 
@@ -62,14 +61,6 @@ const THEME_INIT_SCRIPT = `
 `;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
-  // Temporary: the balance comes from /api/v1/rewards/balance once the
-  // backend exists. Living in the layout means it stays visible on every
-  // page, and the layout is not re-rendered on navigation.
-  const coinBalance = MOCK_TRANSACTIONS.reduce(
-    (total, transaction) => total + coinsForTransaction(transaction),
-    0,
-  );
-
   return (
     <html
       lang="en"
@@ -80,21 +71,24 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body>
-        {/* The balance lives above both the header and the pages, so a
-            redemption on /rewards updates the figure in the header without
-            either component knowing about the other. */}
-        <CoinBalanceProvider initialBalance={coinBalance}>
-          {/* Lets a keyboard user jump past the nav straight to content. */}
-          <a href="#main" className={styles.skipLink}>
-            Skip to content
-          </a>
+        <Providers>
+          {/* The balance lives above both the header and the pages, so a
+              redemption on /rewards updates the figure in the header
+              without either component knowing about the other. It is
+              fetched from /rewards/balance, never computed here. */}
+          <CoinBalanceProvider>
+            {/* Lets a keyboard user jump past the nav straight to content. */}
+            <a href="#main" className={styles.skipLink}>
+              Skip to content
+            </a>
 
-          <AppHeader />
+            <AppHeader />
 
-          <main id="main" className={styles.main}>
-            {children}
-          </main>
-        </CoinBalanceProvider>
+            <main id="main" className={styles.main}>
+              {children}
+            </main>
+          </CoinBalanceProvider>
+        </Providers>
       </body>
     </html>
   );

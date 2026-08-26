@@ -4,7 +4,6 @@ import { memo, useMemo } from "react";
 
 import { Badge, Table } from "@/components/ui";
 import type { BadgeTone, Column, SortState } from "@/components/ui";
-import { coinsForTransaction } from "@/lib/coins";
 import { formatDateShort, formatRupees } from "@/lib/format";
 import type { Transaction, TransactionStatus } from "@/types/transaction";
 import styles from "./TransactionTable.module.css";
@@ -93,12 +92,12 @@ function TransactionTableImpl({
         ),
       },
       {
-        id: "timestamp",
+        id: "occurredAt",
         header: "Date",
         sortable: true,
         hideBelow: "sm",
         width: "7rem",
-        cell: (row) => formatDateShort(row.timestamp),
+        cell: (row) => formatDateShort(row.occurredAt),
       },
       {
         id: "status",
@@ -119,7 +118,9 @@ function TransactionTableImpl({
         hideBelow: "md",
         width: "6rem",
         cell: (row) => {
-          const coins = coinsForTransaction(row);
+          // Computed by the database, not recomputed here — the server is
+          // the authority on what a transaction earned.
+          const coins = row.coinsEarned;
           return coins > 0 ? (
             <span className={styles.coins}>+{coins}</span>
           ) : (

@@ -12,9 +12,18 @@ import {
   YAxis,
 } from "recharts";
 
-import type { MonthDatum } from "@/lib/analytics";
 import { formatRupees } from "@/lib/format";
 import styles from "./MonthlyTrendChart.module.css";
+
+/** One bar. `total` is a number for plotting; see CategoryDatum. */
+export interface MonthDatum {
+  /** YYYY-MM. Sort key and stable React key. */
+  month: string;
+  /** "Apr 25" — for the axis. */
+  label: string;
+  total: number;
+  count: number;
+}
 
 export interface MonthlyTrendChartProps {
   data: MonthDatum[];
@@ -40,20 +49,30 @@ function MonthlyTrendChartImpl({
   onSelectMonth,
   isLoading = false,
 }: MonthlyTrendChartProps) {
-  if (isLoading) {
-    return <div className={styles.placeholder} aria-hidden="true" />;
-  }
-
-  if (data.length === 0) {
-    return (
-      <p className={styles.empty} role="status">
-        No settled spending to chart yet.
-      </p>
-    );
-  }
+  const isEmpty = !isLoading && data.length === 0;
 
   return (
+    // The container renders unconditionally — never swapped out for a
+    // loading or empty element.
+    //
+    // Recharts' ResponsiveContainer measures its parent once, through a
+    // ResizeObserver, when it mounts. Mounting it only after data arrives
+    // means it can miss the layout pass entirely and latch onto 0x0, which
+    // renders a silently blank chart. Mounting once and overlaying the
+    // other states keeps its box stable for its whole life.
     <div className={styles.root}>
+      {isLoading ? (
+        <div className={styles.overlay} aria-hidden="true">
+          <div className={styles.placeholderBar} />
+        </div>
+      ) : null}
+
+      {isEmpty ? (
+        <p className={styles.overlayText} role="status">
+          No settled spending to chart yet.
+        </p>
+      ) : null}
+
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={data}

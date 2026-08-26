@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useMemo, useState, useTransition } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useCallback, useMemo, useState } from "react";
 
 import { CategoryChart } from "@/components/analytics/CategoryChart";
 import { MonthlyTrendChart } from "@/components/analytics/MonthlyTrendChart";
@@ -18,126 +19,150 @@ import {
   StatCard,
 } from "@/components/ui";
 import type { SortState } from "@/components/ui";
-import { colorByCategory, spendByCategory, spendByMonth } from "@/lib/analytics";
 import {
-  applyFilters,
-  EMPTY_FILTERS,
-  sortTransactions,
-  type TransactionFilters,
-} from "@/lib/filters";
-import { formatRupees } from "@/lib/format";
-import { summarise } from "@/lib/stats";
+  fetchCategorySpend,
+  fetchFacets,
+  fetchMonthlySpend,
+  fetchSummary,
+  fetchTransactions,
+  serialiseFilters,
+  serialiseQuery,
+  type SortField,
+  type TransactionQuery,
+} from "@/lib/api/transactions";
+import { formatCount, formatMonthLabel, formatRupees } from "@/lib/format";
 import type { Transaction } from "@/types/transaction";
 import styles from "./DashboardView.module.css";
 
 const PAGE_SIZE = 25;
 
-export interface DashboardViewProps {
-  transactions: Transaction[];
-  categories: string[];
-}
+/** No filters. A module constant so its identity is stable across renders. */
+const NO_FILTERS: TransactionQuery = {};
 
 /**
- * Holds all dashboard state and derives everything else from it.
+ * Colour is assigned by a category's position in the facets list, which
+ * comes from the database sorted and does not change when filters do.
  *
- * One state owner means the charts, the stat cards, the table and the
- * pagination can never disagree about what is being shown. The filters are
- * the single source of truth; every other value on the page is computed
- * from them.
- *
- * The relationship between charts and table is two-way: clicking a slice
- * writes a category filter, and any filter change re-derives the charts.
- * That falls out of deriving both from the same state rather than being
- * wired up as a special case.
+ * Deriving it from the filtered result instead would re-rank the
+ * categories on every filter change and repaint the survivors — which
+ * reads as the data changing rather than the selection changing.
  */
-export function DashboardView({ transactions, categories }: DashboardViewProps) {
-  const [filters, setFilters] = useState<TransactionFilters>(EMPTY_FILTERS);
+function buildCategoryColours(categories: string[]): Map<string, string> {
+  return new Map(
+    categories.map((category, index) => [
+      category,
+      index < 8 ? `var(--chart-${index + 1})` : "var(--chart-other)",
+    ]),
+  );
+}
+
+/** The table's column ids, mapped onto the API's sort fields. */
+const SORT_FIELD: Record<string, SortField> = {
+  occurredAt: "occurredAt",
+  amount: "amount",
+  merchant: "merchant",
+};
+
+export function DashboardView() {
+  const [filters, setFilters] = useState<TransactionQuery>(NO_FILTERS);
   const [sort, setSort] = useState<SortState>({
-    columnId: "timestamp",
+    columnId: "occurredAt",
     direction: "desc",
   });
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Transaction | null>(null);
 
   /**
-   * Colour is keyed to category identity, taken from the *unfiltered*
-   * data. Deriving it from the filtered set would re-rank the categories
-   * on every filter change and repaint the survivors — which reads as the
-   * data changing rather than the selection changing.
+   * Everything below is derived from these three pieces of state and sent
+   * to the server. Nothing is filtered, sorted or aggregated in the
+   * browser — the 9,813 rows never leave Postgres, and only the current
+   * page of 25 crosses the wire.
    */
-  const categoryColors = useMemo(
-    () => colorByCategory(transactions),
-    [transactions],
+  const listQuery = useMemo<TransactionQuery>(
+    () => ({
+      ...filters,
+      sortBy: SORT_FIELD[sort.columnId] ?? "occurredAt",
+      sortDir: sort.direction,
+      page,
+      pageSize: PAGE_SIZE,
+    }),
+    [filters, sort, page],
   );
 
-  const filtered = useMemo(
-    () => applyFilters(transactions, filters),
-    [transactions, filters],
+  // The serialised query string doubles as the cache key: identical
+  // queries share a cached result, and any change produces a new key.
+  const filterKey = serialiseFilters(filters);
+
+  const facets = useQuery({
+    queryKey: ["transactions", "facets"],
+    queryFn: ({ signal }) => fetchFacets(signal),
+    // The distinct values only change on a re-seed.
+    staleTime: Infinity,
+  });
+
+  const transactions = useQuery({
+    queryKey: ["transactions", "list", serialiseQuery(listQuery)],
+    queryFn: ({ signal }) => fetchTransactions(listQuery, signal),
+    // Keeps the previous page on screen while the next one loads, so
+    // paging does not flash an empty table.
+    placeholderData: keepPreviousData,
+  });
+
+  const summary = useQuery({
+    queryKey: ["analytics", "summary", filterKey],
+    queryFn: ({ signal }) => fetchSummary(filters, signal),
+    placeholderData: keepPreviousData,
+  });
+
+  const categorySpend = useQuery({
+    queryKey: ["analytics", "by-category", filterKey],
+    queryFn: ({ signal }) => fetchCategorySpend(filters, signal),
+    placeholderData: keepPreviousData,
+  });
+
+  const monthlySpend = useQuery({
+    queryKey: ["analytics", "monthly", filterKey],
+    queryFn: ({ signal }) => fetchMonthlySpend(filters, signal),
+    placeholderData: keepPreviousData,
+  });
+
+  const categoryColours = useMemo(
+    () => buildCategoryColours(facets.data?.categories ?? []),
+    [facets.data],
   );
 
-  const summary = useMemo(() => summarise(filtered), [filtered]);
-
-  const categoryData = useMemo(() => {
-    // Re-apply the stable colour so slices keep their hue under filtering.
-    return spendByCategory(filtered).map((datum) => ({
-      ...datum,
-      color: categoryColors.get(datum.category) ?? datum.color,
-    }));
-  }, [filtered, categoryColors]);
-
-  const monthData = useMemo(() => spendByMonth(filtered), [filtered]);
-
-  /**
-   * Order matters: filter, then sort the whole result set, then slice.
-   *
-   * Sorting after slicing would only reorder the 25 rows already on screen,
-   * so "sort by amount descending" would show the largest values *on page
-   * one* rather than the largest overall.
-   *
-   * Kept as its own memo so paging does not re-sort — changing page reuses
-   * this array and only the slice below recomputes.
-   */
-  const sorted = useMemo(
-    () => sortTransactions(filtered, sort),
-    [filtered, sort],
+  const categoryData = useMemo(
+    () =>
+      (categorySpend.data ?? []).map((row) => ({
+        category: row.category,
+        // Number() only here, at the point of plotting. The total was
+        // summed exactly in Postgres; this is a display conversion, not
+        // arithmetic on money.
+        total: Number(row.total),
+        count: row.transactionCount,
+        share: row.share,
+        color: categoryColours.get(row.category) ?? "var(--chart-other)",
+      })),
+    [categorySpend.data, categoryColours],
   );
 
-  const pageRows = useMemo(
-    () => sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
-    [sorted, page],
+  const monthData = useMemo(
+    () =>
+      (monthlySpend.data ?? []).map((row) => ({
+        month: row.month,
+        label: formatMonthLabel(row.month),
+        total: Number(row.total),
+        count: row.transactionCount,
+      })),
+    [monthlySpend.data],
   );
 
-  /**
-   * Filtering re-derives both charts, the stat cards, the sort and the
-   * page. Over 10,000 rows that is enough work to drop a frame.
-   *
-   * `startTransition` marks it as non-urgent, so React renders it at low
-   * priority and can interrupt it if something more urgent arrives — a
-   * keystroke in the search box, a click elsewhere. The old view stays on
-   * screen and interactive while the new one is prepared, instead of the
-   * main thread locking up mid-update.
-   */
-  const [isFiltering, startTransition] = useTransition();
-
-  /**
-   * Any filter change resets to page one. Without this, filtering from
-   * 10,000 rows down to 12 while on page 40 would leave the user staring
-   * at an empty table that looks broken.
-   */
-  const updateFilters = useCallback((next: TransactionFilters) => {
-    startTransition(() => {
-      setFilters(next);
-      setPage(1);
-    });
+  /** Any filter change resets to page one — page 40 of 12 rows is empty. */
+  const updateFilters = useCallback((next: TransactionQuery) => {
+    setFilters(next);
+    setPage(1);
   }, []);
 
-  /**
-   * Defined with useCallback, not inline.
-   *
-   * TransactionTable and both charts are memoised. A new function identity
-   * on every render would defeat that entirely — memo compares props by
-   * reference, and an inline arrow is a different reference each time.
-   */
   const changeSort = useCallback((next: SortState) => {
     setSort(next);
     // A new ordering makes the current page meaningless: page 4 of a date
@@ -145,24 +170,15 @@ export function DashboardView({ transactions, categories }: DashboardViewProps) 
     setPage(1);
   }, []);
 
-  const selectedCategory = filters.categories[0] ?? null;
+  const selectedCategory = filters.category?.[0] ?? null;
 
-  /** Chart clicks write into the same filter state the FilterBar owns. */
   const selectCategory = useCallback(
     (category: string | null) => {
-      updateFilters({
-        ...filters,
-        categories: category ? [category] : [],
-      });
+      updateFilters({ ...filters, category: category ? [category] : [] });
     },
     [filters, updateFilters],
   );
 
-  /**
-   * A month bar maps onto the date range. Deriving the last day from the
-   * next month's day zero handles month lengths and leap years without a
-   * lookup table.
-   */
   const selectedMonth = useMemo(() => {
     if (!filters.dateFrom || !filters.dateTo) return null;
     const month = filters.dateFrom.slice(0, 7);
@@ -175,10 +191,10 @@ export function DashboardView({ transactions, categories }: DashboardViewProps) 
         updateFilters({ ...filters, dateFrom: null, dateTo: null });
         return;
       }
-
       const [year, monthNumber] = month.split("-").map(Number);
+      // Day zero of the following month is the last day of this one, which
+      // handles month lengths and leap years without a lookup table.
       const lastDay = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
-
       updateFilters({
         ...filters,
         dateFrom: `${month}-01`,
@@ -187,6 +203,10 @@ export function DashboardView({ transactions, categories }: DashboardViewProps) 
     },
     [filters, updateFilters],
   );
+
+  const meta = transactions.data?.meta;
+  const isFetching =
+    transactions.isFetching || summary.isFetching || categorySpend.isFetching;
 
   return (
     <div className={styles.root}>
@@ -208,17 +228,20 @@ export function DashboardView({ transactions, categories }: DashboardViewProps) 
         <div className={styles.statGrid}>
           <StatCard
             label="Total spent"
-            value={formatRupees(summary.totalSpent)}
-            note={`${summary.settledCount} settled payments`}
+            isLoading={summary.isPending}
+            value={formatRupees(summary.data?.totalSpent ?? 0)}
+            note={`${formatCount(summary.data?.settledCount ?? 0)} settled payments`}
           />
           <StatCard
             label="Transactions"
-            value={summary.transactionCount.toLocaleString("en-IN")}
+            isLoading={summary.isPending}
+            value={formatCount(summary.data?.transactionCount ?? 0)}
             note="All statuses"
           />
           <StatCard
             label="Coins earned"
-            value={summary.coinsEarned.toLocaleString("en-IN")}
+            isLoading={summary.isPending}
+            value={formatCount(summary.data?.coinsEarned ?? 0)}
             note="1 coin per ₹100, capped at 50"
             accessory={
               <Badge tone="coin" size="sm">
@@ -228,7 +251,8 @@ export function DashboardView({ transactions, categories }: DashboardViewProps) 
           />
           <StatCard
             label="Average payment"
-            value={formatRupees(summary.averageTransaction)}
+            isLoading={summary.isPending}
+            value={formatRupees(summary.data?.averageTransaction ?? 0)}
             note="Settled payments only"
           />
         </div>
@@ -238,9 +262,7 @@ export function DashboardView({ transactions, categories }: DashboardViewProps) 
       <section
         aria-labelledby="analytics-heading"
         className={styles.charts}
-        // Dimmed while a filter transition renders, so the view reads as
-        // "updating" rather than as stale.
-        data-pending={isFiltering || undefined}
+        data-pending={isFetching || undefined}
       >
         <h2 id="analytics-heading" className="srOnly">
           Spend analytics
@@ -266,6 +288,7 @@ export function DashboardView({ transactions, categories }: DashboardViewProps) 
           <CardBody>
             <CategoryChart
               data={categoryData}
+              isLoading={categorySpend.isPending}
               selectedCategory={selectedCategory}
               onSelectCategory={selectCategory}
             />
@@ -292,6 +315,7 @@ export function DashboardView({ transactions, categories }: DashboardViewProps) 
           <CardBody>
             <MonthlyTrendChart
               data={monthData}
+              isLoading={monthlySpend.isPending}
               selectedMonth={selectedMonth}
               onSelectMonth={selectMonth}
             />
@@ -300,11 +324,7 @@ export function DashboardView({ transactions, categories }: DashboardViewProps) 
       </section>
 
       {/* --- Transactions --- */}
-      <section
-        aria-labelledby="transactions-heading"
-        className={styles.table}
-        data-pending={isFiltering || undefined}
-      >
+      <section aria-labelledby="transactions-heading" className={styles.table}>
         <h2 id="transactions-heading" className={styles.sectionTitle}>
           Transactions
         </h2>
@@ -312,24 +332,30 @@ export function DashboardView({ transactions, categories }: DashboardViewProps) 
         <FilterBar
           filters={filters}
           onChange={updateFilters}
-          categories={categories}
-          resultCount={filtered.length}
+          categories={facets.data?.categories ?? []}
+          resultCount={meta?.totalItems ?? 0}
+          isLoading={facets.isPending}
         />
 
         <TransactionTable
-          transactions={pageRows}
+          transactions={transactions.data?.items ?? []}
           sort={sort}
           onSortChange={changeSort}
+          isLoading={transactions.isPending}
+          error={transactions.error}
+          onRetry={() => transactions.refetch()}
           onSelect={setSelected}
           selectedId={selected?.id ?? null}
         />
 
-        <Pagination
-          page={page}
-          pageSize={PAGE_SIZE}
-          totalItems={filtered.length}
-          onPageChange={setPage}
-        />
+        {meta ? (
+          <Pagination
+            page={meta.page}
+            pageSize={meta.pageSize}
+            totalItems={meta.totalItems}
+            onPageChange={setPage}
+          />
+        ) : null}
       </section>
 
       <Modal
@@ -338,8 +364,6 @@ export function DashboardView({ transactions, categories }: DashboardViewProps) 
         title="Transaction detail"
         size="md"
       >
-        {/* Guarded rather than rendered unconditionally: `selected` is null
-            while the modal is closed. */}
         {selected ? <TransactionDetail transaction={selected} /> : null}
       </Modal>
     </div>

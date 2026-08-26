@@ -2,7 +2,7 @@
 
 import { Badge } from "@/components/ui";
 import type { BadgeTone } from "@/components/ui";
-import { coinsForTransaction, RUPEES_PER_COIN } from "@/lib/coins";
+
 import { formatDateTime, formatRupeesExact } from "@/lib/format";
 import type { Transaction, TransactionStatus } from "@/types/transaction";
 import styles from "./TransactionDetail.module.css";
@@ -27,7 +27,7 @@ const STATUS_NOTE: Record<TransactionStatus, string> = {
 };
 
 export function TransactionDetail({ transaction }: { transaction: Transaction }) {
-  const coins = coinsForTransaction(transaction);
+  const coins = transaction.coinsEarned;
   const isSettled = transaction.status === "SUCCESS";
 
   return (
@@ -44,7 +44,7 @@ export function TransactionDetail({ transaction }: { transaction: Transaction })
       <p className={styles.statusNote}>{STATUS_NOTE[transaction.status]}</p>
 
       <dl className={styles.grid}>
-        <Row label="Date" value={formatDateTime(transaction.timestamp)} />
+        <Row label="Date" value={formatDateTime(transaction.occurredAt)} />
         <Row
           label="Category"
           value={
@@ -68,7 +68,7 @@ export function TransactionDetail({ transaction }: { transaction: Transaction })
           // ₹912.62 payment earned 9 rather than 9.13.
           hint={
             isSettled
-              ? `1 coin per ₹${RUPEES_PER_COIN}, rounded down`
+              ? "1 coin per ₹100, rounded down"
               : undefined
           }
         />

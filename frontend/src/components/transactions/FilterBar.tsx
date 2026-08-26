@@ -3,11 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { Badge, Button, Input, Select } from "@/components/ui";
-import {
-  countActiveFilters,
-  hasActiveFilters,
-  type TransactionFilters,
-} from "@/lib/filters";
+import type { TransactionQuery } from "@/lib/api/transactions";
 import type { TransactionStatus } from "@/types/transaction";
 import styles from "./FilterBar.module.css";
 
@@ -18,11 +14,37 @@ const STATUS_OPTIONS: { value: TransactionStatus; label: string }[] = [
 ];
 
 export interface FilterBarProps {
-  filters: TransactionFilters;
-  onChange: (filters: TransactionFilters) => void;
+  filters: TransactionQuery;
+  onChange: (filters: TransactionQuery) => void;
+  /** From /transactions/facets — the categories actually in the data. */
   categories: string[];
-  /** Shown next to the heading so the user sees the effect immediately. */
+  /** Server-reported match count, so the user sees the effect at once. */
   resultCount: number;
+  isLoading?: boolean;
+}
+
+/** True when something is narrowing the result set. */
+function hasActiveFilters(f: TransactionQuery): boolean {
+  return Boolean(
+    f.search?.trim() ||
+      f.category?.length ||
+      f.status?.length ||
+      f.dateFrom ||
+      f.dateTo ||
+      f.amountMin != null ||
+      f.amountMax != null,
+  );
+}
+
+/** How many groups are narrowing it, for the Clear button's count. */
+function countActiveFilters(f: TransactionQuery): number {
+  let n = 0;
+  if (f.search?.trim()) n += 1;
+  if (f.category?.length) n += 1;
+  if (f.status?.length) n += 1;
+  if (f.dateFrom || f.dateTo) n += 1;
+  if (f.amountMin != null || f.amountMax != null) n += 1;
+  return n;
 }
 
 const SearchIcon = () => (
@@ -42,6 +64,7 @@ export function FilterBar({
   onChange,
   categories,
   resultCount,
+  isLoading = false,
 }: FilterBarProps) {
   /**
    * The search box is a local controlled input, mirrored up on a delay.
@@ -51,12 +74,12 @@ export function FilterBar({
    * per character. Local state keeps the field responsive; the debounce
    * below pushes the value up once typing pauses.
    */
-  const [searchDraft, setSearchDraft] = useState(filters.search);
+  const [searchDraft, setSearchDraft] = useState(filters.search ?? "");
 
   useEffect(() => {
     // Nothing to do when the draft already matches — this also stops the
     // effect from looping when the parent echoes the value back down.
-    if (searchDraft === filters.search) return;
+    if (searchDraft === (filters.search ?? "")) return;
 
     const timer = setTimeout(() => {
       onChange({ ...filters, search: searchDraft });
@@ -70,17 +93,18 @@ export function FilterBar({
   // Keeps the field in step when the parent resets filters from elsewhere,
   // such as the Clear button or a chart click.
   useEffect(() => {
-    setSearchDraft(filters.search);
+    setSearchDraft(filters.search ?? "");
   }, [filters.search]);
 
   const activeCount = countActiveFilters(filters);
   const isFiltered = hasActiveFilters(filters);
 
   function toggleStatus(status: TransactionStatus) {
-    const next = filters.statuses.includes(status)
-      ? filters.statuses.filter((s) => s !== status)
-      : [...filters.statuses, status];
-    onChange({ ...filters, statuses: next });
+    const current = filters.status ?? [];
+    const next = current.includes(status)
+      ? current.filter((s) => s !== status)
+      : [...current, status];
+    onChange({ ...filters, status: next });
   }
 
   /** Empty string from a number input means "no bound", not zero. */
@@ -109,14 +133,15 @@ export function FilterBar({
           label="Category"
           hideLabel
           placeholder="All categories"
-          value={filters.categories[0] ?? ""}
+          value={filters.category?.[0] ?? ""}
           options={categories.map((c) => ({ value: c, label: c }))}
+          disabled={isLoading}
           onChange={(event) =>
             onChange({
               ...filters,
               // Single-select for now; the model is an array so multi-select
               // is a UI change rather than a data change.
-              categories: event.target.value ? [event.target.value] : [],
+              category: event.target.value ? [event.target.value] : [],
             })
           }
           className={styles.category}
@@ -127,15 +152,7 @@ export function FilterBar({
             variant="ghost"
             size="sm"
             onClick={() =>
-              onChange({
-                search: "",
-                categories: [],
-                statuses: [],
-                dateFrom: null,
-                dateTo: null,
-                amountMin: null,
-                amountMax: null,
-              })
+              onChange({})
             }
           >
             Clear{activeCount > 1 ? ` (${activeCount})` : ""}
@@ -148,7 +165,7 @@ export function FilterBar({
           <legend className={styles.legend}>Status</legend>
           <div className={styles.statusButtons}>
             {STATUS_OPTIONS.map((option) => {
-              const isOn = filters.statuses.includes(option.value);
+              const isOn = (filters.status ?? []).includes(option.value);
               return (
                 <button
                   key={option.value}

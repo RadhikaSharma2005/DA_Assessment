@@ -499,3 +499,104 @@ Two of these contradicted earlier assumptions and were corrected:
   not have. The frontend never hardcoded them — filter options come from
   `/transactions/facets`, which reads the distinct values back out of the
   database — so no frontend change was needed.
+
+---
+
+## Frontend on the live API
+
+The frontend now reads everything from the backend. The client-side
+filtering, sorting, aggregation and mock dataset are deleted, not disabled
+— `lib/mock-transactions.ts`, `lib/filters.ts`, `lib/analytics.ts`,
+`lib/stats.ts`, `lib/coins.ts` and `lib/rewards.ts` are gone.
+
+### Filters are query parameters, not array operations
+
+`DashboardView` holds filters, sort and page as state, serialises them into
+a query string, and lets Postgres do the work. Verified: one click on a
+donut slice issues four requests and every view agrees.
+
+```
+/transactions?category=Shopping&sortBy=occurredAt&sortDir=desc&page=1&pageSize=25
+/analytics/summary?category=Shopping
+/analytics/by-category?category=Shopping
+/analytics/monthly?category=Shopping
+```
+
+25 rows reach the browser instead of 9,813. The 110 ms filter cost measured
+against the mock dataset is gone with the work that caused it.
+
+Every analytics endpoint takes the same filter parameters as the list, which
+is what makes the charts and the table describe the same selection by
+construction rather than by careful wiring.
+
+### Amounts are typed as `string`, deliberately
+
+Postgres stores `NUMERIC` and Pydantic serialises it as a JSON string.
+Typing the field as `string` in TypeScript means `a.amount + b.amount` is a
+compile error — which is the point. Money is never summed in the browser;
+`Number()` appears only at the point of plotting a chart, on a total the
+database already computed.
+
+### Filter options come from `/transactions/facets`
+
+The category list is read from the database, so it cannot drift from what is
+stored. This is why discovering that the real data uses `Food & Dining`
+rather than `Food & Drink`, and includes `Education`, `Insurance` and
+`Travel`, required no frontend change at all.
+
+### React Query configuration
+
+- `staleTime` 60 s — the dataset is static between seeds.
+- `refetchOnWindowFocus` off — nothing changes while the tab is blurred.
+- `keepPreviousData` — paging keeps the previous page on screen instead of
+  flashing an empty table.
+- Queries do not retry a 404 or a 422; those fail identically every time.
+- **Mutations never retry.** A retry after an ambiguous redemption failure
+  risks spending the coins twice.
+
+### The search box issues one request per pause, not per keystroke
+
+Measured: typing "amazon" (6 characters, 40 ms apart) produced **4 requests
+in total** — one per endpoint, for the final value. Without the 250 ms
+debounce that would have been 24.
+
+### Balance is fetched, and the optimistic deduction is held separately
+
+`CoinBalanceProvider` reads `/rewards/balance` through React Query. The
+optimistic deduction is kept as a separate delta rather than written into
+the cache: a background refetch landing mid-flight would otherwise overwrite
+it, and rolling back would then restore an already-stale figure.
+
+On success the provider commits the server's `balanceAfter`, never a locally
+computed number, then revalidates in the background.
+
+### The failure simulator sends a real request
+
+It posts a reward id the server does not have, so the server answers with a
+genuine `404 REWARD_NOT_FOUND`. That exercises the real rollback path rather
+than a simulated one. Verified end to end: balance 2,55,985 before and after
+a failed redemption, and 2,55,985 -> 2,55,585 on a successful one.
+
+---
+
+## Bugs found by wiring it up
+
+Each of these was invisible until the two halves ran together.
+
+**FastAPI supports exactly one query parameter model per route.** With three
+— filters, sort, pagination — it silently stops treating any of them as
+parameter models and expects scalar parameters named after the arguments
+instead. `category` and `status` vanished from the OpenAPI schema and both
+filters returned all 9,813 rows. No error, no warning. Caught only because a
+`status=SUCCESS` query returned a `FAILED` row.
+
+**Recharts' ResponsiveContainer measures its parent once, at mount.**
+Mounting it only after data arrived meant it missed the layout pass, latched
+onto 0x0, and rendered a silently blank chart. The container now renders
+unconditionally with the loading and empty states drawn over it, so its box
+is stable for its whole life. The donut never showed the bug because its
+wrapper has fixed dimensions.
+
+**The failure simulator was not single-shot.** It disarmed on success only,
+so once it fired every later redemption failed too — while the button still
+read "next redeem fails". It now disarms when the attempt begins.

@@ -1,40 +1,48 @@
 "use client";
 
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 
 import { useCoinBalance } from "@/components/rewards/CoinBalanceProvider";
 import { RedeemDialog, type RedeemPhase } from "@/components/rewards/RedeemDialog";
 import { RewardCard } from "@/components/rewards/RewardCard";
-import { Badge, StatCard } from "@/components/ui";
+import { Badge, Skeleton, StatCard } from "@/components/ui";
 import {
+  fetchRewards,
+  redeemNonexistentReward,
   redeemReward,
-  setForcedFailure,
   type RedeemResult,
+  type Reward,
 } from "@/lib/api/rewards";
-import type { Reward } from "@/lib/rewards";
+import { formatCount } from "@/lib/format";
 import styles from "./RewardsView.module.css";
 
-export interface RewardsViewProps {
-  rewards: Reward[];
-}
-
-export function RewardsView({ rewards }: RewardsViewProps) {
+export function RewardsView() {
+  const queryClient = useQueryClient();
   const { balance, applyOptimistic, commit } = useCoinBalance();
+
+  const rewards = useQuery({
+    queryKey: ["rewards", "catalogue"],
+    queryFn: ({ signal }) => fetchRewards(signal),
+  });
 
   const [selected, setSelected] = useState<Reward | null>(null);
   const [phase, setPhase] = useState<RedeemPhase>("confirm");
   const [result, setResult] = useState<RedeemResult | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const [forceFailure, setForceFailure] = useState(false);
 
   /**
-   * Holds the rollback returned by `applyOptimistic`. A ref rather than
-   * state because it must be callable from inside the async handler
-   * without re-rendering, and because a stale closure over it would undo
-   * the wrong redemption.
+   * Holds the rollback returned by `applyOptimistic`.
+   *
+   * A ref rather than state: it must be callable from inside the async
+   * handler without triggering a render, and a stale closure over it could
+   * undo the wrong redemption.
    */
   const rollbackRef = useRef<(() => void) | null>(null);
 
-  const affordable = rewards.filter(
+  const catalogue = rewards.data ?? [];
+  const affordable = catalogue.filter(
     (r) => r.isAvailable && balance >= r.costCoins,
   ).length;
 
@@ -51,24 +59,35 @@ export function RewardsView({ rewards }: RewardsViewProps) {
     setPhase("submitting");
     setError(null);
 
-    // Deduct immediately so the header balance responds at once, keeping
-    // the rollback in hand in case the server refuses.
+    // Deduct at once so the header responds without waiting for the
+    // network, keeping the rollback in hand in case the server refuses.
     const rollback = applyOptimistic(selected.costCoins);
     rollbackRef.current = rollback;
 
-    try {
-      // The balance passed is the pre-deduction figure — the server must
-      // validate against what the user actually has, not what the UI has
-      // optimistically shown.
-      const redeemed = await redeemReward(selected.id, balance);
+    // Disarm now, not on success. The control is labelled "next redeem
+    // fails", so it has to be single-shot — disarming only on the happy
+    // path left it armed after it fired, and every later attempt failed too.
+    const shouldFail = forceFailure;
+    setForceFailure(false);
 
-      // Commit the server's number rather than the locally computed one.
-      // If they ever disagree, the server is right.
+    try {
+      const redeemed = shouldFail
+        ? // A real request for an id that does not exist — the server
+          // answers 404 REWARD_NOT_FOUND. A genuine failure, so this
+          // exercises the actual recovery path rather than a simulated one.
+          await redeemNonexistentReward()
+        : await redeemReward(selected.id);
+
+      // Commit the server's figure, not the locally computed one. If the
+      // two ever disagree, the server is right.
       commit(redeemed.balanceAfter);
       rollbackRef.current = null;
 
       setResult(redeemed);
       setPhase("success");
+
+      // The catalogue itself can change — a reward may sell out.
+      void queryClient.invalidateQueries({ queryKey: ["rewards", "catalogue"] });
     } catch (caught) {
       // The single most important line on this page: the optimistic
       // deduction is undone before anything else happens, so the balance
@@ -79,11 +98,11 @@ export function RewardsView({ rewards }: RewardsViewProps) {
       setError(caught);
       setPhase("error");
     }
-  }, [selected, balance, applyOptimistic, commit]);
+  }, [selected, forceFailure, applyOptimistic, commit, queryClient]);
 
   const close = useCallback(() => {
-    // Defensive: if the dialog is somehow dismissed with a redemption still
-    // pending, undo the deduction rather than stranding it.
+    // Defensive: if the dialog is dismissed with a request still pending,
+    // undo the deduction rather than stranding it.
     rollbackRef.current?.();
     rollbackRef.current = null;
 
@@ -112,8 +131,8 @@ export function RewardsView({ rewards }: RewardsViewProps) {
         <div className={styles.statGrid}>
           <StatCard
             label="Coin balance"
-            value={balance.toLocaleString("en-IN")}
-            note="Updates as payments settle"
+            value={formatCount(balance)}
+            note="Earned on settled payments, less redemptions"
             accessory={
               <Badge tone="coin" size="sm">
                 Coins
@@ -122,7 +141,8 @@ export function RewardsView({ rewards }: RewardsViewProps) {
           />
           <StatCard
             label="Rewards you can claim"
-            value={`${affordable} of ${rewards.length}`}
+            isLoading={rewards.isPending}
+            value={`${affordable} of ${catalogue.length}`}
             note="Based on your current balance"
           />
         </div>
@@ -133,21 +153,58 @@ export function RewardsView({ rewards }: RewardsViewProps) {
           Catalogue
         </h2>
 
-        <ul className={styles.grid}>
-          {rewards.map((reward) => (
-            <li key={reward.id} className={styles.gridItem}>
-              <RewardCard
-                reward={reward}
-                balance={balance}
-                onRedeem={openConfirm}
-                disabled={phase === "submitting"}
-              />
-            </li>
-          ))}
-        </ul>
+        {rewards.isPending ? (
+          <ul className={styles.grid}>
+            {Array.from({ length: 6 }, (_, i) => (
+              <li key={i} className={styles.gridItem}>
+                <div className={styles.cardSkeleton}>
+                  <Skeleton width="40%" />
+                  <Skeleton width="80%" />
+                  <Skeleton width="60%" />
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : rewards.isError ? (
+          <p className={styles.error} role="alert">
+            Could not load the reward catalogue. Is the API running?
+          </p>
+        ) : (
+          <ul className={styles.grid}>
+            {catalogue.map((reward) => (
+              <li key={reward.id} className={styles.gridItem}>
+                <RewardCard
+                  reward={reward}
+                  balance={balance}
+                  onRedeem={openConfirm}
+                  disabled={phase === "submitting"}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
-      <FailureSimulator />
+      {/* Demo affordance, not product surface. See the note in submit(). */}
+      <aside className={styles.simulator}>
+        <div>
+          <p className={styles.simulatorTitle}>Test the failure path</p>
+          <p className={styles.simulatorNote}>
+            Sends a reward id the server does not have, so the next
+            redemption fails with a genuine 404 and you can watch the balance
+            recover. Removed before submission.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          aria-pressed={forceFailure}
+          className={styles.simulatorChip}
+          onClick={() => setForceFailure((on) => !on)}
+        >
+          {forceFailure ? "Armed — next redeem fails" : "Arm failure"}
+        </button>
+      </aside>
 
       <RedeemDialog
         reward={selected}
@@ -160,53 +217,5 @@ export function RewardsView({ rewards }: RewardsViewProps) {
         onClose={close}
       />
     </div>
-  );
-}
-
-/**
- * Demo affordance, not a product feature.
- *
- * The brief asks that a failed redemption leave the balance correct. That
- * is only worth anything if it can be seen, so this arms the next redeem
- * attempt to fail. It has no counterpart against the real API and comes out
- * with the mock client.
- */
-function FailureSimulator() {
-  const [armed, setArmed] = useState<"network" | "insufficient" | null>(null);
-
-  function arm(mode: "network" | "insufficient" | null) {
-    setArmed(mode);
-    setForcedFailure(mode);
-  }
-
-  return (
-    <aside className={styles.simulator}>
-      <div>
-        <p className={styles.simulatorTitle}>Test the failure path</p>
-        <p className={styles.simulatorNote}>
-          Arms the next redemption to fail, so you can watch the balance
-          recover. Demo only — this goes away with the mock API.
-        </p>
-      </div>
-
-      <div className={styles.simulatorButtons}>
-        <button
-          type="button"
-          aria-pressed={armed === "network"}
-          className={styles.simulatorChip}
-          onClick={() => arm(armed === "network" ? null : "network")}
-        >
-          503 Network
-        </button>
-        <button
-          type="button"
-          aria-pressed={armed === "insufficient"}
-          className={styles.simulatorChip}
-          onClick={() => arm(armed === "insufficient" ? null : "insufficient")}
-        >
-          422 Insufficient
-        </button>
-      </div>
-    </aside>
   );
 }

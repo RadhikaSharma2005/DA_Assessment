@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createContext,
   useCallback,
@@ -9,64 +10,89 @@ import {
   type ReactNode,
 } from "react";
 
+import { fetchBalance, type Balance } from "@/lib/api/rewards";
+
+export const BALANCE_QUERY_KEY = ["rewards", "balance"] as const;
+
 interface CoinBalanceContextValue {
-  /** What the UI should display right now, optimistic deduction included. */
+  /** What to display now, including any optimistic deduction. */
   balance: number;
-  /** True while a redemption is in flight. */
+  ledger: Balance | undefined;
+  isLoading: boolean;
   isPending: boolean;
   /**
    * Deducts immediately and returns a rollback function.
    *
-   * The optimistic deduction is what makes redeeming feel instant. The
-   * rollback is what makes it *safe* — if the server rejects the redemption,
-   * the caller restores the previous balance and the user never sees a
-   * figure that does not match their account.
+   * The deduction is what makes redeeming feel instant. The rollback is
+   * what makes it safe — if the server refuses, the caller restores the
+   * previous figure and the user never sees a balance that does not match
+   * their account.
    */
   applyOptimistic: (cost: number) => () => void;
-  /** Replaces the balance with the server's authoritative figure. */
+  /** Replaces the cached balance with the server's authoritative figure. */
   commit: (balanceAfter: number) => void;
 }
 
 const CoinBalanceContext = createContext<CoinBalanceContextValue | null>(null);
 
-export function CoinBalanceProvider({
-  initialBalance,
-  children,
-}: {
-  initialBalance: number;
-  children: ReactNode;
-}) {
-  const [balance, setBalance] = useState(initialBalance);
-  const [isPending, setIsPending] = useState(false);
+export function CoinBalanceProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
+
+  const { data, isLoading } = useQuery({
+    queryKey: BALANCE_QUERY_KEY,
+    queryFn: ({ signal }) => fetchBalance(signal),
+  });
+
+  /**
+   * The optimistic deduction is held separately from the cached balance
+   * rather than written into it.
+   *
+   * Writing it into the cache would mean a background refetch landing
+   * mid-flight could overwrite the deduction, and rolling back would then
+   * restore a figure that was already stale. Keeping it as a delta means
+   * the server value and the pending adjustment never fight.
+   */
+  const [pendingDeduction, setPendingDeduction] = useState(0);
+
+  const serverBalance = data?.balance ?? 0;
 
   const applyOptimistic = useCallback((cost: number) => {
-    // Captured before the update so rollback restores the exact prior
-    // value rather than adding the cost back — those differ if anything
-    // else changed the balance in between.
-    let previous = 0;
-
-    setBalance((current) => {
-      previous = current;
-      return current - cost;
-    });
-    setIsPending(true);
-
-    return () => {
-      setBalance(previous);
-      setIsPending(false);
-    };
+    setPendingDeduction(cost);
+    return () => setPendingDeduction(0);
   }, []);
 
-  const commit = useCallback((balanceAfter: number) => {
-    // The server's figure, not the locally computed one. If the two ever
-    // disagree the server is right, and this is where they reconcile.
-    setBalance(balanceAfter);
-    setIsPending(false);
-  }, []);
+  const commit = useCallback(
+    (balanceAfter: number) => {
+      // The server's figure, not the locally computed one. If the two ever
+      // disagree, the server is right and this is where they reconcile.
+      queryClient.setQueryData<Balance>(BALANCE_QUERY_KEY, (previous) =>
+        previous
+          ? {
+              ...previous,
+              balance: balanceAfter,
+              coinsSpent: previous.coinsEarned - balanceAfter,
+              redemptionCount: previous.redemptionCount + 1,
+            }
+          : previous,
+      );
+      setPendingDeduction(0);
+      // Re-fetch in the background so any field this optimistic patch got
+      // subtly wrong is corrected without the user waiting.
+      void queryClient.invalidateQueries({ queryKey: BALANCE_QUERY_KEY });
+    },
+    [queryClient],
+  );
 
-  const value = useMemo(
-    () => ({ balance, isPending, applyOptimistic, commit }),
-    [balance, isPending, applyOptimistic, commit],
+  const value = useMemo<CoinBalanceContextValue>(
+    () => ({
+      balance: serverBalance - pendingDeduction,
+      ledger: data,
+      isLoading,
+      isPending: pendingDeduction > 0,
+      applyOptimistic,
+      commit,
+    }),
+    [serverBalance, pendingDeduction, data, isLoading, applyOptimistic, commit],
   );
 
   return (

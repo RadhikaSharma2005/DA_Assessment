@@ -3,7 +3,8 @@
 import { clsx } from "clsx";
 
 import { Badge, Button } from "@/components/ui";
-import { REWARD_KIND_LABEL, type Reward } from "@/lib/rewards";
+import { REWARD_KIND_LABEL, type Reward } from "@/lib/api/rewards";
+import { formatCount, formatRupees } from "@/lib/format";
 import styles from "./RewardCard.module.css";
 
 export interface RewardCardProps {
@@ -37,7 +38,7 @@ export function RewardCard({
           {REWARD_KIND_LABEL[reward.kind]}
         </Badge>
         <span className={styles.value}>
-          worth ₹{reward.valueRupees.toLocaleString("en-IN")}
+          worth {formatRupees(reward.valueRupees)}
         </span>
       </div>
 
@@ -46,7 +47,7 @@ export function RewardCard({
 
       <div className={styles.cost}>
         <span className={styles.costValue}>
-          {reward.costCoins.toLocaleString("en-IN")}
+          {formatCount(reward.costCoins)}
         </span>
         <span className={styles.costLabel}>coins</span>
       </div>
@@ -69,7 +70,7 @@ export function RewardCard({
             />
           </div>
           <p className={styles.shortfall}>
-            {shortfall.toLocaleString("en-IN")} coins to go
+            {formatCount(shortfall)} coins to go
           </p>
         </div>
       ) : null}

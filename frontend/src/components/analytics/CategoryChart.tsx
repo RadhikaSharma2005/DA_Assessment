@@ -5,8 +5,25 @@ import { memo } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
 
 import { formatRupees } from "@/lib/format";
-import type { CategoryDatum } from "@/lib/analytics";
 import styles from "./CategoryChart.module.css";
+
+/**
+ * A slice, ready to plot.
+ *
+ * `total` is a number here, not the API's string. The conversion happens
+ * once in DashboardView at the point of plotting — the sum itself was
+ * computed exactly in Postgres, so this is a display cast, not arithmetic
+ * on money.
+ */
+export interface CategoryDatum {
+  category: string;
+  total: number;
+  count: number;
+  /** Fraction of the grand total, 0 to 1. */
+  share: number;
+  /** CSS variable for this slice's colour. */
+  color: string;
+}
 
 export interface CategoryChartProps {
   data: CategoryDatum[];

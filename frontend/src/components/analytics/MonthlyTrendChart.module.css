@@ -1,4 +1,5 @@
 .root {
+  position: relative;
   width: 100%;
   height: 15rem;
   /* Lets the chart shrink inside a grid track instead of forcing the
@@ -43,27 +44,36 @@
   color: var(--text-tertiary);
 }
 
-/* --- States ------------------------------------------------------- */
+/* --- States ---------------------------------------------------------
+   Drawn over the chart rather than replacing it, so the container is
+   never unmounted and Recharts keeps its measured size. --------------- */
 
-.placeholder {
-  width: 100%;
-  height: 15rem;
-  border-radius: var(--radius-lg);
-  background-color: var(--bg-surface-sunken);
-}
-
-.empty {
+.overlay,
+.overlayText {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   display: grid;
   place-items: center;
-  height: 15rem;
+  /* The chart underneath stays interactive once loaded. */
+  pointer-events: none;
+  background-color: var(--bg-surface);
+}
+
+.overlayText {
   color: var(--text-tertiary);
   font-size: var(--text-md);
 }
 
+.placeholderBar {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-surface-sunken);
+}
+
 @media (max-width: 560px) {
-  .root,
-  .placeholder,
-  .empty {
+  .root {
     height: 12rem;
   }
 }

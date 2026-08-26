@@ -2,8 +2,8 @@
 
 import { Button, Modal } from "@/components/ui";
 import { describeError, isApiError } from "@/lib/api/errors";
-import type { RedeemResult } from "@/lib/api/rewards";
-import type { Reward } from "@/lib/rewards";
+import type { RedeemResult, Reward } from "@/lib/api/rewards";
+import { formatCount } from "@/lib/format";
 import styles from "./RedeemDialog.module.css";
 
 export type RedeemPhase = "confirm" | "submitting" | "success" | "error";
@@ -70,7 +70,7 @@ export function RedeemDialog({
       <div className={styles.body}>
         <p className={styles.lead}>
           Redeem <strong>{reward!.name}</strong> for{" "}
-          <strong>{reward!.costCoins.toLocaleString("en-IN")} coins</strong>?
+          <strong>{formatCount(reward!.costCoins)} coins</strong>?
         </p>
 
         {/* Showing the arithmetic removes any doubt about what the balance
@@ -78,17 +78,17 @@ export function RedeemDialog({
         <dl className={styles.ledger}>
           <div className={styles.ledgerRow}>
             <dt>Current balance</dt>
-            <dd>{balance.toLocaleString("en-IN")}</dd>
+            <dd>{formatCount(balance)}</dd>
           </div>
           <div className={styles.ledgerRow}>
             <dt>This reward</dt>
             <dd className={styles.debit}>
-              −{reward!.costCoins.toLocaleString("en-IN")}
+              −{formatCount(reward!.costCoins)}
             </dd>
           </div>
           <div className={`${styles.ledgerRow} ${styles.ledgerTotal}`}>
             <dt>Balance after</dt>
-            <dd>{balanceAfter.toLocaleString("en-IN")}</dd>
+            <dd>{formatCount(balanceAfter)}</dd>
           </div>
         </dl>
 
@@ -122,18 +122,18 @@ export function RedeemDialog({
           <div className={styles.ledgerRow}>
             <dt>Coins spent</dt>
             <dd className={styles.debit}>
-              −{result?.coinsSpent.toLocaleString("en-IN")}
+              −{formatCount(result?.coinsSpent ?? 0)}
             </dd>
           </div>
           <div className={`${styles.ledgerRow} ${styles.ledgerTotal}`}>
             <dt>New balance</dt>
-            <dd>{result?.balanceAfter.toLocaleString("en-IN")}</dd>
+            <dd>{formatCount(result?.balanceAfter ?? 0)}</dd>
           </div>
         </dl>
 
         {result ? (
           <p className={styles.reference}>
-            Reference <code>{result.redemptionId}</code>
+            Reference <code>{result.id}</code>
           </p>
         ) : null}
       </div>
@@ -167,7 +167,7 @@ export function RedeemDialog({
         <dl className={styles.ledger}>
           <div className={`${styles.ledgerRow} ${styles.ledgerTotal}`}>
             <dt>Your balance</dt>
-            <dd>{balance.toLocaleString("en-IN")}</dd>
+            <dd>{formatCount(balance)}</dd>
           </div>
         </dl>
 

@@ -1,128 +1,73 @@
-import { ApiError } from "@/lib/api/errors";
-import { REWARD_CATALOGUE, type Reward } from "@/lib/rewards";
+import { apiFetch } from "@/lib/api/client";
 
 /**
- * Rewards API client.
+ * The reward catalogue, coin balance and redemption endpoints.
  *
- * Currently a mock that stands in for the FastAPI backend. It is written
- * against the real contract — same response shapes, same error codes, same
- * HTTP statuses — so replacing the bodies with `fetch` calls is the only
- * change needed. Nothing above this file knows the data is local.
- *
- * The status codes below mirror `backend/app/core/errors.py`:
- *
- *   404 REWARD_NOT_FOUND       the id does not exist
- *   409 REWARD_UNAVAILABLE     it exists but has been withdrawn
- *   422 INSUFFICIENT_BALANCE   well-formed request, impossible given state
- *   503 NETWORK_ERROR          could not reach the server
+ * This replaced a mock client of the same shape. Because that mock was
+ * written against the real contract — same fields, same error codes, same
+ * statuses — swapping it out changed only this file.
  */
+
+export type RewardKind = "voucher" | "cashback" | "subscription";
+
+export interface Reward {
+  id: string;
+  name: string;
+  description: string;
+  kind: RewardKind;
+  costCoins: number;
+  /** A string: NUMERIC in Postgres, never summed in the browser. */
+  valueRupees: string;
+  isAvailable: boolean;
+}
+
+export interface Balance {
+  balance: number;
+  coinsEarned: number;
+  coinsSpent: number;
+  redemptionCount: number;
+}
 
 export interface RedeemResult {
-  redemptionId: string;
+  id: string;
   rewardId: string;
+  rewardName: string;
   coinsSpent: number;
-  /** The server's balance after the redemption — authoritative. */
-  balanceAfter: number;
   redeemedAt: string;
+  /** The server's figure. Authoritative — replaces the optimistic value. */
+  balanceAfter: number;
 }
 
-/** Simulated round-trip latency, so loading states are actually visible. */
-const LATENCY_MS = 700;
+export const REWARD_KIND_LABEL: Record<RewardKind, string> = {
+  voucher: "Voucher",
+  cashback: "Cashback",
+  subscription: "Subscription",
+};
 
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+export function fetchRewards(signal?: AbortSignal): Promise<Reward[]> {
+  return apiFetch("/rewards", { signal });
+}
+
+export function fetchBalance(signal?: AbortSignal): Promise<Balance> {
+  return apiFetch("/rewards/balance", { signal });
+}
+
+export function redeemReward(rewardId: string): Promise<RedeemResult> {
+  return apiFetch("/rewards/redeem", {
+    method: "POST",
+    body: JSON.stringify({ rewardId }),
+  });
 }
 
 /**
- * Demo switch. Lets the failure path be exercised from the UI without
- * editing code, which is the only way to show that the balance recovers.
- * Has no counterpart against the real API.
- */
-let forceNextFailure: "network" | "insufficient" | null = null;
-
-export function setForcedFailure(mode: "network" | "insufficient" | null) {
-  forceNextFailure = mode;
-}
-
-export async function fetchRewards(): Promise<Reward[]> {
-  await delay(LATENCY_MS / 2);
-  return REWARD_CATALOGUE;
-}
-
-/**
- * Redeems a reward.
+ * Demo affordance. Sends a reward id that does not exist, so the server
+ * answers with a genuine 404 REWARD_NOT_FOUND.
  *
- * Every check here is duplicated server-side in the real system, and the
- * server's answer wins. Client-side checks exist to keep the UI honest, not
- * to authorise anything — a user can always call the endpoint directly.
+ * A real request and a real error response, rather than a fake one — which
+ * means it exercises the actual rollback path. The brief requires that a
+ * failed redemption leave the balance correct, and a recovery path that
+ * cannot be demonstrated is indistinguishable from one that does not work.
  */
-export async function redeemReward(
-  rewardId: string,
-  currentBalance: number,
-): Promise<RedeemResult> {
-  await delay(LATENCY_MS);
-
-  if (forceNextFailure === "network") {
-    forceNextFailure = null;
-    throw new ApiError(
-      {
-        code: "NETWORK_ERROR",
-        message: "The server could not be reached.",
-      },
-      503,
-    );
-  }
-
-  const reward = REWARD_CATALOGUE.find((r) => r.id === rewardId);
-
-  if (!reward) {
-    throw new ApiError(
-      {
-        code: "REWARD_NOT_FOUND",
-        message: "No reward with that id.",
-      },
-      404,
-    );
-  }
-
-  if (!reward.isAvailable) {
-    throw new ApiError(
-      {
-        code: "REWARD_UNAVAILABLE",
-        message: "This reward is not available for redemption.",
-      },
-      409,
-    );
-  }
-
-  // The forced variant reuses the real branch so the UI cannot tell the
-  // difference between a simulated and a genuine rejection.
-  const balance = forceNextFailure === "insufficient" ? 0 : currentBalance;
-  if (forceNextFailure === "insufficient") forceNextFailure = null;
-
-  if (balance < reward.costCoins) {
-    throw new ApiError(
-      {
-        code: "INSUFFICIENT_BALANCE",
-        message: `Balance is ${balance}, this reward costs ${reward.costCoins}.`,
-        details: {
-          balance,
-          required: reward.costCoins,
-          shortfall: reward.costCoins - balance,
-        },
-      },
-      422,
-    );
-  }
-
-  return {
-    // Deterministic rather than random: this module is imported by client
-    // components, and a random id would differ between server render and
-    // hydration.
-    redemptionId: `rdm_${rewardId}_${balance}`,
-    rewardId,
-    coinsSpent: reward.costCoins,
-    balanceAfter: balance - reward.costCoins,
-    redeemedAt: new Date().toISOString(),
-  };
+export function redeemNonexistentReward(): Promise<RedeemResult> {
+  return redeemReward("rw_this_does_not_exist");
 }

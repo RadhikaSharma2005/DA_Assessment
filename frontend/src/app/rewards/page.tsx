@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 
 import { RewardsView } from "@/components/rewards/RewardsView";
-import { REWARD_CATALOGUE } from "@/lib/rewards";
 
 export const metadata: Metadata = {
   title: "Rewards",
@@ -11,11 +10,10 @@ export const metadata: Metadata = {
 /**
  * The rewards route.
  *
- * A server component. The catalogue is read here and handed down;
- * `RewardsView` owns the redemption interaction. When the backend lands,
- * this becomes an awaited fetch of /api/v1/rewards and nothing below
- * changes.
+ * A server component rendering one client island. The catalogue and the
+ * balance are fetched by `RewardsView` so they stay in step with a
+ * redemption without a full page reload.
  */
 export default function RewardsPage() {
-  return <RewardsView rewards={REWARD_CATALOGUE} />;
+  return <RewardsView />;
 }
